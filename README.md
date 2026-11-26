@@ -18,12 +18,19 @@ The system supports households, village coordinators, and administrators through
 - **Admin Management:** Manage villages, users, households, biogas plants, and government schemes.
 - **Village Management:** Maintain village information, household registrations, cattle records, and community resources.
 - **Biogas Feasibility Calculator:** Evaluate biogas production potential, recommended plant capacity, installation costs, subsidies, savings, and estimated payback period.
+- **Smart Waste Collection Scheduling:** Doorstep pickup requests, multi-waste categorization (cattle dung, kitchen waste, agricultural residues), worker scheduling, collection verification, and missed pickup reporting.
+- **Plant Breakdown & Technical Issue Tracking:** Defect logging, severity tagging, technician dispatch, maintenance resolution, and audit logs.
+- **Community Grievance & Feedback Redressal:** Escalated citizen ticketing, coordinator resolution tracking, and household satisfaction ratings.
+- **Gas Supply Interruption Notices:** Planned maintenance and emergency outage broadcasts with estimated restoration windows.
+- **Digestate & Bio-Slurry Marketplace:** Nutrient-tested (NPK) liquid bio-slurry batch tracking and agricultural farmer reservations.
+- **Government Subsidies & Schemes:** Direct MNRE / GOBARdhan Central Financial Assistance application and multi-stage verification.
+- **Financial Transparency & Immutable Ledger:** Community contribution credits, expenditure tracking, and tamper-evident counter-entry reversals.
+- **Offline Data & Synchronization Hub:** Browser-cached IndexedDB field logging with deterministic, idempotent server synchronization.
 - **Feedstock Management:** Track daily organic waste collection, including cattle dung, agricultural residues, and kitchen waste.
 - **Community Resource Sharing:** Combine organic waste contributions from multiple households to support shared biogas plants.
-- **Plant Monitoring:** Track feedstock input, gas production, temperature, pH levels, and plant operating conditions with automated alerts.
+- **Plant Monitoring & Kinetic Digital Twin:** Real-time biochemical telemetry (pH, temperature, pressure), automatic hazard alert triggering, and predictive kinetic simulations.
+- **Linear Route & Siting Optimizer:** Optimize transport collection routes and community digester centroid placement.
 - **GIS Mapping:** Visualize households, biogas plants, waste collection points, and potential community plant locations using interactive maps.
-- **Government Schemes:** Explore bioenergy programs, subsidy information, and eligibility details.
-- **Digestate Management:** Track bio-slurry distribution and household contributions.
 - **Reports and Analytics:** Monitor biogas production, resource availability, household contributions, and overall system performance.
 
 ## User Roles
@@ -85,11 +92,17 @@ Open [http://localhost:3000](http://localhost:3000) (or Vite assigned port) in y
 
 ## Testing & Quality Assurance
 
-The system includes a master automated test suite verifying all 12 system domains (Authentication, RBAC, Feasibility Calculator, Feedstock CRUD, Resource Sharing, Monitoring Alerts, GIS, Schemes, Digestate, Analytics, Security, and E2E Workflows):
+The system includes three comprehensive automated test suites providing 157 automated assertions across all architectural layers:
 
 ```bash
-# Run full automated test suite
+# Suite 1: Master QA Test Suite (Authentication, RBAC, Feedstock, Telemetry, GIS & Analytics - 70 tests)
 npm test
+
+# Suite 2: Role Separation, IDOR Security & Cross-Role Workflows (Admin, Coordinator, Household - 60 tests)
+node backend/test_master_role_verification.js
+
+# Suite 3: Advanced Community Features & Idempotent Sync (Pickups, Breakdowns, Grievances, Outages - 27 tests)
+node backend/test_advanced_features.js
 ```
 
 ## Project Objective
