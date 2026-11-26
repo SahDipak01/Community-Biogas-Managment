@@ -4,7 +4,10 @@ const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_BASE_URL) {
     return import.meta.env.VITE_API_BASE_URL;
   }
-  // Connect to the live production Railway backend (supports GitHub Pages & local testing)
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return '/api';
+  }
+  // Connect to the live production Railway backend (supports GitHub Pages)
   return 'https://biogas-web-app-production.up.railway.app/api';
 };
 

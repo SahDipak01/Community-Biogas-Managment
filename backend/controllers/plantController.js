@@ -14,7 +14,14 @@ const getPlants = async (req, res, next) => {
     const query = {};
 
     if (req.user.role === 'coordinator' && req.user.village) {
-      query.village = req.user.village._id || req.user.village;
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view plants from another village.'
+        });
+      }
+      query.village = coordVid;
     } else if (villageId && villageId !== 'all') {
       query.village = villageId;
     }
@@ -72,7 +79,18 @@ const createPlant = async (req, res, next) => {
       notes
     } = req.body;
 
-    const assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+    let assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot register plants in another village.'
+        });
+      }
+      assignedVillage = coordVid;
+    }
 
     if (!assignedVillage) {
       return res.status(400).json({
@@ -177,6 +195,16 @@ const updatePlant = async (req, res, next) => {
         success: false,
         message: 'Biogas plant not found'
       });
+    }
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (existing.village && existing.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot modify plants outside assigned village.'
+        });
+      }
     }
 
     const errors = collectErrors([

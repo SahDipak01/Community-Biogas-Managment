@@ -152,6 +152,23 @@ const updateApplicationStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Application not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (application.village && application.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot verify subsidy applications outside assigned village.'
+        });
+      }
+    }
+
+    if (status === 'Approved' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Only Administrators can sanction and approve government subsidies.'
+      });
+    }
+
     if (status) application.status = status;
     if (coordinatorNotes) application.coordinatorNotes = coordinatorNotes;
     if (disbursementStatus) application.disbursementStatus = disbursementStatus;

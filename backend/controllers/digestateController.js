@@ -401,6 +401,16 @@ const createDigestateDistribution = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Registered farmer land not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (farmer.village && farmer.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot allocate digestate to farmers outside assigned village.'
+        });
+      }
+    }
+
     const lossSpec =
       DIGESTATE_CONSTANTS.storageLossesByMethod[applicationMethod] ||
       DIGESTATE_CONSTANTS.storageLossesByMethod['Liquid Bio-Slurry'];

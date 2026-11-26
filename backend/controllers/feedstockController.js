@@ -16,8 +16,18 @@ const getFeedstockRecords = async (req, res, next) => {
     const query = {};
 
     // Role-based scoping (cast to ObjectId so Mongoose aggregate $match works accurately)
-    if (req.user.role === 'coordinator' && req.user.village) {
-      const coordVid = req.user.village._id || req.user.village;
+    if (req.user.role === 'household') {
+      const hh = await Household.findOne({ user: req.user._id });
+      if (hh) query.household = hh._id;
+      else if (req.user.household) query.household = req.user.household;
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view feedstock records from another village.'
+        });
+      }
       query.village = mongoose.Types.ObjectId.isValid(coordVid)
         ? new mongoose.Types.ObjectId(coordVid)
         : coordVid;

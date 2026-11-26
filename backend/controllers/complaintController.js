@@ -62,7 +62,7 @@ const createComplaint = async (req, res, next) => {
       targetHousehold = await Household.findById(householdId);
     }
 
-    const vid = targetHousehold?.village || (req.user.village?._id || req.user.village);
+    const vid = targetHousehold?.village || req.body.villageId || req.body.village || (req.user.village?._id || req.user.village);
     if (!vid) {
       return res.status(400).json({ success: false, message: 'Village association is required' });
     }
@@ -114,6 +114,16 @@ const updateComplaintStatus = async (req, res, next) => {
 
     if (!complaint) {
       return res.status(404).json({ success: false, message: 'Complaint ticket not found' });
+    }
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (complaint.village && complaint.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update complaints outside assigned village.'
+        });
+      }
     }
 
     if (status) complaint.status = status;
@@ -169,6 +179,23 @@ const reopenComplaint = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Complaint ticket not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (complaint.village && complaint.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update complaints outside assigned village.'
+        });
+      }
+    }
+
+    if (req.user.role === 'household' && complaint.user && complaint.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You can only reopen your own grievances.'
+      });
+    }
+
     complaint.status = 'Reopened';
     complaint.reopenReason = reopenReason || 'Unresolved issue persists';
     complaint.internalNotes.push({
@@ -211,6 +238,23 @@ const submitFeedback = async (req, res, next) => {
 
     if (!complaint) {
       return res.status(404).json({ success: false, message: 'Complaint ticket not found' });
+    }
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (complaint.village && complaint.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update complaints outside assigned village.'
+        });
+      }
+    }
+
+    if (req.user.role === 'household' && complaint.user && complaint.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You can only submit feedback on your own grievances.'
+      });
     }
 
     complaint.feedbackRating = Number(feedbackRating) || 5;

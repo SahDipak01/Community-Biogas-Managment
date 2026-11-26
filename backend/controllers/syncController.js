@@ -145,9 +145,11 @@ const syncBatch = async (req, res, next) => {
       }
     }
 
+    const applied = results.filter((r) => r.status === 'Applied').length;
     res.json({
       success: true,
-      appliedCount: results.filter((r) => r.status === 'Applied').length,
+      applied,
+      appliedCount: applied,
       ignoredCount: results.filter((r) => r.status === 'Duplicate Ignored').length,
       failedCount: results.filter((r) => r.status === 'Failed').length,
       results

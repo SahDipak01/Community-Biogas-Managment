@@ -220,7 +220,8 @@ const reverseTransaction = async (req, res, next) => {
     res.json({
       success: true,
       message: 'Transaction reversed with auditable counter-entry',
-      data: reversalTxn
+      data: reversalTxn,
+      counterTransaction: reversalTxn
     });
   } catch (error) {
     next(error);

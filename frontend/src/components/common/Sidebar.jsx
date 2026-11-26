@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard,
   Calculator,
@@ -24,12 +25,13 @@ import {
 
 const Sidebar = ({ isOpen, onClose }) => {
   const { user, isAdmin, isCoordinator } = useAuth();
+  const { t, language } = useLanguage();
 
   // Role-customized navigation schemes
   const getRoleConfig = () => {
     if (isAdmin) {
       return {
-        roleTitle: 'National Administrator',
+        roleTitle: t('adminRole', 'National Administrator'),
         roleSub: 'Ministry / System Command',
         roleBadge: 'System HQ',
         badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
@@ -37,12 +39,12 @@ const Sidebar = ({ isOpen, onClose }) => {
           {
             title: 'GOVERNANCE & POLICY',
             items: [
-              { to: '/', label: 'Overview Command Center', icon: LayoutDashboard, tag: 'HQ' },
+              { to: '/', label: t('overview', 'Overview Command Center'), icon: LayoutDashboard, tag: 'HQ' },
               { to: '/villages', label: 'Villages Registry', icon: Building2, tag: 'Admin' },
               { to: '/users', label: 'Access & Role Security', icon: ShieldCheck, tag: 'Vault' },
-              { to: '/schemes', label: 'Government Subsidies', icon: Landmark },
-              { to: '/reports', label: 'National Audit Reports', icon: BarChart3 },
-              { to: '/map', label: 'GIS Geospatial Map', icon: Map }
+              { to: '/schemes', label: t('subsidies', 'Government Subsidies'), icon: Landmark },
+              { to: '/reports', label: t('reports', 'National Audit Reports'), icon: BarChart3 },
+              { to: '/map', label: t('gisMap', 'GIS Geospatial Map'), icon: Map }
             ]
           },
           {
@@ -50,10 +52,10 @@ const Sidebar = ({ isOpen, onClose }) => {
             items: [
               { to: '/simulator', label: 'Digital Twin Simulator', icon: Cpu, tag: 'AI Twin' },
               { to: '/optimizer', label: 'Supply Route Optimizer', icon: Route },
-              { to: '/monitoring', label: 'Plant Health Supervision', icon: Gauge },
+              { to: '/monitoring', label: t('plantMonitoring', 'Plant Health Supervision'), icon: Gauge },
               { to: '/households', label: 'National Household Roster', icon: Home },
-              { to: '/digestate', label: 'Digestate Distribution', icon: Sprout },
-              { to: '/calculator', label: 'Feasibility Calculator', icon: Calculator }
+              { to: '/digestate', label: t('fertilizerMarket', 'Digestate Distribution'), icon: Sprout },
+              { to: '/calculator', label: t('feasibilityCalc', 'Feasibility Calculator'), icon: Calculator }
             ]
           }
         ]
@@ -62,7 +64,7 @@ const Sidebar = ({ isOpen, onClose }) => {
 
     if (isCoordinator) {
       return {
-        roleTitle: 'Village Coordinator',
+        roleTitle: t('coordRole', 'Village Coordinator'),
         roleSub: 'Rampur Gram Panchayat',
         roleBadge: 'Field Ops',
         badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
@@ -70,22 +72,22 @@ const Sidebar = ({ isOpen, onClose }) => {
           {
             title: 'VILLAGE FIELD OPERATIONS',
             items: [
-              { to: '/', label: 'Operations Command Center', icon: LayoutDashboard, tag: 'Field' },
+              { to: '/', label: t('overview', 'Operations Command Center'), icon: LayoutDashboard, tag: 'Field' },
               { to: '/households', label: 'Household Compliance Roster', icon: Home, tag: 'Registry' },
-              { to: '/feedstock', label: 'Daily Feedstock Intake', icon: Recycle, tag: 'Daily Log' },
-              { to: '/monitoring', label: 'Digester Kinetics & Gas', icon: Gauge, tag: 'Digester' },
-              { to: '/community', label: 'Community Resource Sharing', icon: Users2 },
-              { to: '/map', label: 'Village Geospatial Map', icon: Map }
+              { to: '/feedstock', label: t('wasteManagement', 'Daily Feedstock Intake'), icon: Recycle, tag: 'Daily Log' },
+              { to: '/monitoring', label: t('plantMonitoring', 'Digester Kinetics & Gas'), icon: Gauge, tag: 'Digester' },
+              { to: '/community', label: t('communitySharing', 'Community Resource Sharing'), icon: Users2 },
+              { to: '/map', label: t('gisMap', 'Village Geospatial Map'), icon: Map }
             ]
           },
           {
             title: 'FARMER EXTENSION & REWARDS',
             items: [
-              { to: '/calculator', label: 'Household Biogas Advisor', icon: Calculator, tag: 'Advisor' },
+              { to: '/calculator', label: t('feasibilityCalc', 'Household Biogas Advisor'), icon: Calculator, tag: 'Advisor' },
               { to: '/incentives', label: 'Green Reward Points', icon: Award },
-              { to: '/digestate', label: 'Bio-Slurry Dispatch', icon: Sprout },
-              { to: '/schemes', label: 'Subsidy Schemes', icon: Landmark },
-              { to: '/reports', label: 'Village Performance Metrics', icon: BarChart3 }
+              { to: '/digestate', label: t('fertilizerMarket', 'Bio-Slurry Dispatch'), icon: Sprout },
+              { to: '/schemes', label: t('subsidies', 'Subsidy Schemes'), icon: Landmark },
+              { to: '/reports', label: t('reports', 'Village Performance Metrics'), icon: BarChart3 }
             ]
           }
         ]
@@ -94,7 +96,7 @@ const Sidebar = ({ isOpen, onClose }) => {
 
     // Default: Farming Household
     return {
-      roleTitle: 'Farming Household',
+      roleTitle: t('householdRole', 'Farming Household'),
       roleSub: user?.name ? `${user.name} (HH-RAM-001)` : 'Rameshwar Lal Yadav (HH-RAM-001)',
       roleBadge: 'Family Hub',
       badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
@@ -102,20 +104,20 @@ const Sidebar = ({ isOpen, onClose }) => {
         {
           title: 'MY FAMILY & LIVESTOCK',
           items: [
-            { to: '/', label: 'Family Bioenergy Hub', icon: LayoutDashboard, tag: 'Home' },
-            { to: '/my-household', label: 'My Household Profile', icon: Home, tag: 'Profile' },
-            { to: '/feedstock', label: 'Log Today’s Waste Intake', icon: Recycle, tag: 'Self-Log' },
-            { to: '/calculator', label: 'Feasibility & Savings Calc', icon: Calculator }
+            { to: '/', label: t('familyBioenergyHub', 'Family Bioenergy Hub'), icon: LayoutDashboard, tag: 'Home' },
+            { to: '/my-household', label: t('myHousehold', 'My Household Profile'), icon: Home, tag: 'Profile' },
+            { to: '/feedstock', label: t('logWasteToday', 'Log Today’s Waste Intake'), icon: Recycle, tag: 'Self-Log' },
+            { to: '/calculator', label: t('feasibilityCalc', 'Feasibility & Savings Calc'), icon: Calculator }
           ]
         },
         {
           title: 'BENEFITS & COMMUNITY SHARING',
           items: [
-            { to: '/community', label: 'Village Sharing Network', icon: Users2 },
-            { to: '/digestate', label: 'Bio-Slurry Entitlement', icon: Sprout, tag: 'Fertilizer' },
+            { to: '/community', label: t('communitySharing', 'Village Sharing Network'), icon: Users2 },
+            { to: '/digestate', label: t('fertilizerMarket', 'Bio-Slurry Entitlement'), icon: Sprout, tag: 'Fertilizer' },
             { to: '/incentives', label: 'Green Points & Rewards', icon: Award, tag: 'Points' },
-            { to: '/schemes', label: 'Available Subsidies', icon: Landmark },
-            { to: '/map', label: 'Community Biogas Map', icon: Map }
+            { to: '/schemes', label: t('subsidies', 'Available Subsidies'), icon: Landmark },
+            { to: '/map', label: t('gisMap', 'Community Biogas Map'), icon: Map }
           ]
         }
       ]

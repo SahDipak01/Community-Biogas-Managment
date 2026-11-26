@@ -98,7 +98,7 @@ const reportBreakdown = async (req, res, next) => {
 
     // If critical/emergency or gas leak, update plant status to Warning/Critical
     if (urgency === 'Emergency / Critical' || issueCategory === 'Suspected Gas Leakage') {
-      targetPlant.operationalStatus = 'Maintenance / Breakdown';
+      targetPlant.status = 'Under Maintenance';
       await targetPlant.save();
     }
 
@@ -143,8 +143,22 @@ const updateBreakdownStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Breakdown report not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (report.village && report.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update breakdowns outside assigned village.'
+        });
+      }
+    }
+
     if (status) report.status = status;
-    if (assignedTechnician) report.assignedTechnician = assignedTechnician;
+    if (assignedTechnician) {
+      report.assignedTechnician = typeof assignedTechnician === 'string'
+        ? { name: assignedTechnician, assignedAt: new Date() }
+        : assignedTechnician;
+    }
     if (inspectionFindings) report.inspectionFindings = inspectionFindings;
     if (repairDetails) report.repairDetails = repairDetails;
     if (repairCostInr !== undefined) report.repairCostInr = Number(repairCostInr);
@@ -154,9 +168,9 @@ const updateBreakdownStatus = async (req, res, next) => {
       report.resolvedAt = new Date();
       report.verifiedBy = req.user._id;
 
-      // If plant was down, restore operationalStatus
+      // If plant was down, restore status
       if (report.biogasPlant) {
-        report.biogasPlant.operationalStatus = 'Operational (Normal)';
+        report.biogasPlant.status = 'Active';
         await report.biogasPlant.save();
       }
     }

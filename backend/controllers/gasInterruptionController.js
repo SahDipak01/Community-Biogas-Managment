@@ -144,6 +144,16 @@ const updateInterruptionStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Interruption notice not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (notice.village && notice.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update gas interruption notices outside assigned village.'
+        });
+      }
+    }
+
     if (status) notice.status = status;
     if (estimatedRestoration) notice.estimatedRestoration = new Date(estimatedRestoration);
     if (restorationNotes) notice.restorationNotes = restorationNotes;

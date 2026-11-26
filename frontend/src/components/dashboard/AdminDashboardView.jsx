@@ -5,7 +5,6 @@ import ProductionChart from '../charts/ProductionChart';
 import FeedstockChart from '../charts/FeedstockChart';
 import FinancialLedgerModal from '../modals/FinancialLedgerModal';
 import PlantBreakdownModal from '../modals/PlantBreakdownModal';
-import EmergencyAlertModal from '../modals/EmergencyAlertModal';
 import {
   ShieldCheck,
   Building2,
@@ -39,7 +38,6 @@ const AdminDashboardView = ({ data, selectedVillage, onSelectVillage, onRefresh 
 
   const [showLedger, setShowLedger] = useState(false);
   const [showBreakdowns, setShowBreakdowns] = useState(false);
-  const [showEmergency, setShowEmergency] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -443,11 +441,6 @@ const AdminDashboardView = ({ data, selectedVillage, onSelectVillage, onRefresh 
         onBreakdownReported={() => {
           if (onRefresh) onRefresh();
         }}
-      />
-
-      <EmergencyAlertModal
-        isOpen={showEmergency}
-        onClose={() => setShowEmergency(false)}
       />
     </div>
   );

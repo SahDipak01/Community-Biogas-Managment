@@ -23,6 +23,12 @@ const getDashboardSummary = async (req, res, next) => {
     // Determine query filter based on role & request
     let villageFilter = {};
     if (userRole === 'coordinator' && userVillageId) {
+      if (requestedVillageId && requestedVillageId !== 'all' && requestedVillageId.toString() !== userVillageId.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view dashboard metrics of another village.'
+        });
+      }
       villageFilter = { village: userVillageId };
     } else if (requestedVillageId && requestedVillageId !== 'all') {
       villageFilter = { village: requestedVillageId };

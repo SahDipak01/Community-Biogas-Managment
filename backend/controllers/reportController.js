@@ -292,8 +292,22 @@ const getAnalyticsReport = async (req, res, next) => {
   try {
     const { villageId } = req.query;
 
-    const villageQuery = villageId && villageId !== 'all' ? { _id: villageId } : {};
-    const refQuery = villageId && villageId !== 'all' ? { village: villageId } : {};
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view analytical reports of another village.'
+        });
+      }
+    }
+
+    const effectiveVillageId = (req.user.role === 'coordinator' && req.user.village)
+      ? (req.user.village._id || req.user.village).toString()
+      : (villageId && villageId !== 'all' ? villageId : null);
+
+    const villageQuery = effectiveVillageId ? { _id: effectiveVillageId } : {};
+    const refQuery = effectiveVillageId ? { village: effectiveVillageId } : {};
 
     const villages = await Village.find(villageQuery);
     const villageSummaries = [];

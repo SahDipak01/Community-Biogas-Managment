@@ -14,7 +14,10 @@ const getRequests = async (req, res, next) => {
     const { status, date, villageId } = req.query;
 
     if (req.user.role === 'household') {
-      const hh = await Household.findOne({ user: req.user._id });
+      let hh = await Household.findOne({ user: req.user._id });
+      if (!hh && req.user.household) {
+        hh = await Household.findById(req.user.household);
+      }
       if (hh) {
         query.household = hh._id;
       } else {
@@ -82,6 +85,9 @@ const createRequest = async (req, res, next) => {
     let targetHousehold = null;
     if (req.user.role === 'household') {
       targetHousehold = await Household.findOne({ user: req.user._id });
+      if (!targetHousehold && req.user.household) {
+        targetHousehold = await Household.findById(req.user.household);
+      }
     } else if (householdId) {
       targetHousehold = await Household.findById(householdId);
     }
@@ -102,12 +108,18 @@ const createRequest = async (req, res, next) => {
       longitude: targetHousehold.location?.longitude || 0
     };
 
+    const normalizedWasteTypes = (wasteTypes || ['Cattle Dung']).map(t => {
+      if (t === 'Kitchen Waste') return 'Kitchen Organic Waste';
+      if (t === 'Agricultural Waste') return 'Agricultural Crop Residue';
+      return t;
+    });
+
     const newRequest = await WasteCollectionRequest.create({
       requestNumber,
       household: targetHousehold._id,
       user: req.user._id,
       village: targetHousehold.village,
-      wasteTypes: wasteTypes || ['Cattle Dung'],
+      wasteTypes: normalizedWasteTypes,
       estimatedQuantityKg: Number(estimatedQuantityKg) || 10,
       preferredDate: new Date(preferredDate || Date.now()),
       preferredTimeSlot: preferredTimeSlot || 'Morning (06:00 - 09:00)',
@@ -150,9 +162,23 @@ const updateStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Collection request not found' });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (request.village && request.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot manage waste pickups outside assigned village.'
+        });
+      }
+    }
+
     if (status) request.status = status;
     if (scheduledDate) request.scheduledDate = new Date(scheduledDate);
-    if (assignedWorker) request.assignedWorker = assignedWorker;
+    if (assignedWorker) {
+      request.assignedWorker = typeof assignedWorker === 'string'
+        ? { name: assignedWorker, phone: '' }
+        : assignedWorker;
+    }
     if (missedReason) request.missedReason = missedReason;
     if (notes) request.notes = notes;
     request.recordedBy = req.user._id;
@@ -191,6 +217,16 @@ const recordCompletion = async (req, res, next) => {
 
     if (!request) {
       return res.status(404).json({ success: false, message: 'Collection request not found' });
+    }
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (request.village && request.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot record completions outside assigned village.'
+        });
+      }
     }
 
     const collectedKg = Number(actualCollectedKg) || request.estimatedQuantityKg;

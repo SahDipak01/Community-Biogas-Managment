@@ -14,8 +14,22 @@ const getHouseholds = async (req, res, next) => {
 
     const query = {};
 
-    if (req.user.role === 'coordinator' && req.user.village) {
-      query.village = req.user.village._id || req.user.village;
+    if (req.user.role === 'household') {
+      const hh = await Household.findOne({ user: req.user._id });
+      if (hh) {
+        query._id = hh._id;
+      } else {
+        query.user = req.user._id;
+      }
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view households outside assigned village.'
+        });
+      }
+      query.village = coordVid;
     } else if (villageId && villageId !== 'all') {
       query.village = villageId;
     }
@@ -89,7 +103,18 @@ const createHousehold = async (req, res, next) => {
       cattle = [] // Array of { cattleType, count, avgDungPerAnimalKg }
     } = req.body;
 
-    const assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+    let assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot register households in another village.'
+        });
+      }
+      assignedVillage = coordVid;
+    }
 
     if (!assignedVillage) {
       return res.status(400).json({
@@ -185,17 +210,37 @@ const createHousehold = async (req, res, next) => {
 // @access  Private
 const updateHousehold = async (req, res, next) => {
   try {
-    const household = await Household.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    }).populate('village');
-
-    if (!household) {
+    const existing = await Household.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Household not found'
       });
     }
+
+    if (req.user.role === 'household') {
+      const isOwner = (existing.user && existing.user.toString() === req.user._id.toString()) ||
+                      (req.user.household && req.user.household.toString() === existing._id.toString());
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You can only update your own household profile.'
+        });
+      }
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (existing.village && existing.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot modify households outside assigned village.'
+        });
+      }
+    }
+
+    const household = await Household.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true
+    }).populate('village');
 
     res.json({
       success: true,

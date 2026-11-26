@@ -10,7 +10,18 @@ const BiogasPlant = require('../models/BiogasPlant');
 const getPoolingSummary = async (req, res, next) => {
   try {
     const { villageId } = req.query;
-    const targetVillageId = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+    let targetVillageId = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view pooling summary for another village.'
+        });
+      }
+      targetVillageId = coordVid;
+    }
 
     if (!targetVillageId) {
       return res.status(400).json({

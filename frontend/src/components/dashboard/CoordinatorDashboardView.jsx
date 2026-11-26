@@ -111,10 +111,10 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
         </div>
 
         {/* Quick Operations Action Bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           <button
             onClick={() => handleOpenIntakeModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-teal-950 text-xs font-extrabold shadow-lg transition-transform active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-teal-950 text-xs font-extrabold shadow-md transition-transform active:scale-95 flex-shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Log Daily Intake</span>
@@ -122,7 +122,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
 
           <button
             onClick={() => setShowInterruptionModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <BellRing className="w-4 h-4 text-amber-300" />
             <span>Announce Outage</span>
@@ -130,7 +130,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
 
           <button
             onClick={() => setShowBreakdownModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <Wrench className="w-4 h-4 text-rose-300" />
             <span>Plant Repairs</span>
@@ -138,7 +138,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
 
           <button
             onClick={() => setShowLedgerModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <Receipt className="w-4 h-4 text-teal-300" />
             <span>Village Ledger</span>
@@ -146,9 +146,9 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
 
           <button
             onClick={() => setShowSyncModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-extrabold transition-all shadow-sm flex-shrink-0"
           >
-            <Wifi className="w-4 h-4 text-slate-300" />
+            <Wifi className="w-4 h-4 text-emerald-400" />
             <span>Sync Center</span>
           </button>
         </div>

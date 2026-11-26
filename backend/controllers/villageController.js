@@ -59,6 +59,16 @@ const createVillage = async (req, res, next) => {
 // @access  Private (Admin or Coordinator)
 const updateVillage = async (req, res, next) => {
   try {
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (req.params.id !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator can only update their assigned village.'
+        });
+      }
+    }
+
     const village = await Village.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true

@@ -94,6 +94,16 @@ const recordPlantMonitoring = async (req, res, next) => {
       });
     }
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (plant.village && plant.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot record telemetry for plants outside assigned village.'
+        });
+      }
+    }
+
     const errors = collectErrors([
       validateNumberInRange(feedstockInputKg, 'Feedstock input (kg)', 0, 100000, { required: true }),
       validateNumberInRange(waterAddedLiters, 'Water added (liters)', 0, 200000),

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { getPendingOps, syncPendingOps } from '../../services/offlineSync';
 import api from '../../services/api';
 import { Wifi, WifiOff, RefreshCw, CheckCircle2, AlertCircle, Clock, X, Database } from 'lucide-react';
@@ -10,6 +11,20 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [serverLogs, setServerLogs] = useState([]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -46,6 +61,7 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
   }, [isOpen]);
 
   if (!isOpen) return null;
+  if (typeof document === 'undefined') return null;
 
   const handleSyncNow = async () => {
     if (!isOnline) {
@@ -69,13 +85,19 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div 
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-5 text-white flex items-center justify-between">
+        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
               <Database className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
@@ -85,14 +107,15 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700"
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-colors flex-shrink-0"
+            title="Close"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Connectivity Status Strip */}
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50 flex-shrink-0">
           <div className="flex items-center gap-2">
             {isOnline ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
@@ -110,94 +133,95 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Action & Alerts */}
-        <div className="p-5 space-y-4">
-          {statusMsg && (
-            <div className="p-3 bg-emerald-50 text-emerald-700 text-xs rounded-xl border border-emerald-200 font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-              <span>{statusMsg}</span>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* Pending queue preview */}
-          <div>
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-              Locally Queued Mutations ({pendingOps.length})
-            </h4>
-
-            {pendingOps.length === 0 ? (
-              <div className="p-6 text-center border-2 border-dashed border-slate-200 rounded-2xl">
-                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
-                <p className="text-xs font-bold text-slate-700">All local data is fully synchronized</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Any records entered while offline will be safely queued here in IndexedDB.
-                </p>
+        {/* Action & Alerts - Scrollable Body */}
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+            {statusMsg && (
+              <div className="p-3 bg-emerald-50 text-emerald-700 text-xs rounded-xl border border-emerald-200 font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                <span>{statusMsg}</span>
               </div>
-            ) : (
-              <div className="max-h-48 overflow-y-auto space-y-2">
-                {pendingOps.map((op) => (
-                  <div
-                    key={op.clientOpId}
-                    className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-bold text-slate-800">{op.entityType}</p>
-                      <p className="text-[10px] text-slate-500">
-                        {op.operation} • OpID: {op.clientOpId.slice(-8)}
-                      </p>
+            )}
+
+            {errorMsg && (
+              <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl border border-rose-200 font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Pending queue preview */}
+            <div>
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Locally Queued Mutations ({pendingOps.length})
+              </h4>
+
+              {pendingOps.length === 0 ? (
+                <div className="p-6 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
+                  <p className="text-xs font-bold text-slate-700">All local data is fully synchronized</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Any records entered while offline will be safely queued here in IndexedDB.
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-48 overflow-y-auto space-y-2">
+                  {pendingOps.map((op) => (
+                    <div
+                      key={op.clientOpId}
+                      className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-slate-800">{op.entityType}</p>
+                        <p className="text-[10px] text-slate-500">
+                          {op.operation} • OpID: {op.clientOpId.slice(-8)}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">
+                        Pending Sync
+                      </span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">
-                      Pending Sync
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Server confirmation logs */}
+            {serverLogs.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                  Recent Server Sync Audit
+                </h4>
+                <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-2xl p-2 bg-slate-50/50">
+                  {serverLogs.slice(0, 5).map((log) => (
+                    <div key={log._id} className="py-1.5 flex items-center justify-between text-[11px]">
+                      <span className="text-slate-700 font-medium">{log.entityType}</span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(log.serverTimestamp).toLocaleTimeString()}
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-600 px-1.5 py-0.5 bg-emerald-50 rounded">
+                        {log.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
-          {/* Server confirmation logs */}
-          {serverLogs.length > 0 && (
-            <div>
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Recent Server Sync Audit
-              </h4>
-              <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-2xl p-2 bg-slate-50/50">
-                {serverLogs.slice(0, 5).map((log) => (
-                  <div key={log._id} className="py-1.5 flex items-center justify-between text-[11px]">
-                    <span className="text-slate-700 font-medium">{log.entityType}</span>
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(log.serverTimestamp).toLocaleTimeString()}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-600 px-1.5 py-0.5 bg-emerald-50 rounded">
-                      {log.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Buttons */}
-          <div className="pt-2 flex items-center justify-end gap-3">
+          {/* Buttons - Fixed Footer */}
+          <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3 flex-shrink-0">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+              className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-white transition-colors"
             >
               Close
             </button>
             <button
               onClick={handleSyncNow}
               disabled={syncing || pendingOps.length === 0}
-              className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm transition-all ${
                 pendingOps.length === 0
-                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30'
               }`}
             >
@@ -206,9 +230,9 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
+      </div>,
+      document.body
+    );
 };
 
 export default OfflineSyncModal;
