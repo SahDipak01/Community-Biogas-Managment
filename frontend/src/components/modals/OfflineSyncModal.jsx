@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { getPendingOps, syncPendingOps } from '../../services/offlineSync';
 import api from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import { Wifi, WifiOff, RefreshCw, CheckCircle2, AlertCircle, Clock, X, Database } from 'lucide-react';
 
 const OfflineSyncModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [pendingOps, setPendingOps] = useState([]);
   const [syncing, setSyncing] = useState(false);
@@ -87,11 +89,11 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[min(88vh,580px)] overflow-hidden m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -101,14 +103,14 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
               <Database className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold tracking-wide">Offline Data & Synchronization Hub</h3>
-              <p className="text-[11px] text-slate-300">Rural field caching & idempotent sync center</p>
+              <h3 className="text-sm font-bold tracking-wide">{t('offlineSyncTitle', 'Offline Data & Synchronization Hub')}</h3>
+              <p className="text-[11px] text-slate-300">{t('offlineSyncDesc', 'Rural field caching & idempotent sync center')}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-colors flex-shrink-0"
-            title="Close"
+            title={t('close', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,17 +121,17 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
           <div className="flex items-center gap-2">
             {isOnline ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                <Wifi className="w-3.5 h-3.5 text-emerald-600" /> Online Network Active
+                <Wifi className="w-3.5 h-3.5 text-emerald-600" /> {t('onlineStatus', 'Online Network Active')}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-                <WifiOff className="w-3.5 h-3.5 text-rose-600" /> Offline Mode (Local Storage)
+                <WifiOff className="w-3.5 h-3.5 text-rose-600" /> {t('offlineStatus', 'Offline Mode (Local Storage)')}
               </span>
             )}
           </div>
 
           <div className="text-xs text-slate-500 font-medium">
-            Pending records: <span className="font-bold text-slate-900">{pendingOps.length}</span>
+            {t('pendingSyncCount', 'Pending records')}: <span className="font-bold text-slate-900">{pendingOps.length}</span>
           </div>
         </div>
 
@@ -152,15 +154,15 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
             {/* Pending queue preview */}
             <div>
               <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Locally Queued Mutations ({pendingOps.length})
+                {t('queuedMutations', 'Locally Queued Mutations')} ({pendingOps.length})
               </h4>
 
               {pendingOps.length === 0 ? (
                 <div className="p-6 text-center border-2 border-dashed border-slate-200 rounded-2xl">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
-                  <p className="text-xs font-bold text-slate-700">All local data is fully synchronized</p>
+                  <p className="text-xs font-bold text-slate-700">{t('allSyncedTitle', 'All local data is fully synchronized')}</p>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Any records entered while offline will be safely queued here in IndexedDB.
+                    {t('allSyncedDesc', 'Any records entered while offline will be safely queued here in IndexedDB.')}
                   </p>
                 </div>
               ) : (
@@ -177,7 +179,7 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
                         </p>
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">
-                        Pending Sync
+                        {t('pendingSyncBadge', 'Pending Sync')}
                       </span>
                     </div>
                   ))}
@@ -189,7 +191,7 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
             {serverLogs.length > 0 && (
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Recent Server Sync Audit
+                  {t('serverAuditTitle', 'Recent Server Sync Audit')}
                 </h4>
                 <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-2xl p-2 bg-slate-50/50">
                   {serverLogs.slice(0, 5).map((log) => (
@@ -214,7 +216,7 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
               onClick={onClose}
               className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-white transition-colors"
             >
-              Close
+              {t('close', 'Close')}
             </button>
             <button
               onClick={handleSyncNow}
@@ -226,7 +228,7 @@ const OfflineSyncModal = ({ isOpen, onClose }) => {
               }`}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              <span>{syncing ? 'Synchronizing...' : 'Synchronize Now'}</span>
+              <span>{syncing ? t('syncingProgress', 'Synchronizing...') : t('synchronizeNow', 'Synchronize Now')}</span>
             </button>
           </div>
         </div>

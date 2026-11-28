@@ -52,6 +52,56 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
   const [kitchenWasteKg, setKitchenWasteKg] = useState(2);
   const [submitting, setSubmitting] = useState(false);
 
+  // Bio-Slurry Fertilizer Requests Verification State
+  const [pendingFertilizerRequests, setPendingFertilizerRequests] = useState([]);
+  const [loadingFertilizer, setLoadingFertilizer] = useState(false);
+
+  const fetchCoordinatorFertilizerRequests = async () => {
+    try {
+      setLoadingFertilizer(true);
+      const res = await api.get('/digestate/requests?status=Pending');
+      if (res.data.success && Array.isArray(res.data.data)) {
+        setPendingFertilizerRequests(res.data.data);
+      }
+    } catch (err) {
+      console.warn('Failed to load pending requests for coordinator:', err.message);
+    } finally {
+      setLoadingFertilizer(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchCoordinatorFertilizerRequests();
+  }, []);
+
+  const handleApproveFertilizer = async (id) => {
+    try {
+      const res = await api.put(`/digestate/requests/${id}/approve`, {});
+      if (res.data.success) {
+        addToast('Bio-slurry fertilizer request approved successfully!', 'success');
+        fetchCoordinatorFertilizerRequests();
+        if (onRefresh) onRefresh();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to approve request', 'error');
+    }
+  };
+
+  const handleRejectFertilizer = async (id) => {
+    const reason = window.prompt('Please enter the rejection reason for this request:');
+    if (!reason || !reason.trim()) return;
+    try {
+      const res = await api.put(`/digestate/requests/${id}/reject`, { rejectionReason: reason.trim() });
+      if (res.data.success) {
+        addToast('Request rejected and reserved inventory released back to batch.', 'info');
+        fetchCoordinatorFertilizerRequests();
+        if (onRefresh) onRefresh();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to reject request', 'error');
+    }
+  };
+
   const village = coordinatorData?.village;
   const householdRoster = coordinatorData?.householdRoster || [];
   const todayIntake = coordinatorData?.todayIntake || { dungKg: 0, agriKg: 0, kitchenKg: 0, totalKg: 0 };
@@ -100,10 +150,10 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-semibold mb-3">
             <MapPin className="w-4 h-4 text-teal-400" />
-            <span>Assigned Operational Zone: {village?.name || 'Gram Panchayat'}</span>
+            <span>{t('assignedVillage', 'Assigned Operational Zone')}: {village?.name || 'Gram Panchayat'}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Village Resource Coordinator Operations
+            {t('coordinatorOperations', 'Village Resource Coordinator Operations')}
           </h2>
           <p className="text-teal-100/80 text-xs sm:text-sm mt-1.5 max-w-xl leading-relaxed">
             Managing community dung aggregation, household waste collection logs, local digester telemetry, and bio-slurry distribution for {village?.district}, {village?.state}.
@@ -117,7 +167,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-teal-950 text-xs font-extrabold shadow-md transition-transform active:scale-95 flex-shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Log Daily Intake</span>
+            <span>{t('logWasteToday', 'Log Daily Intake')}</span>
           </button>
 
           <button
@@ -125,7 +175,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <BellRing className="w-4 h-4 text-amber-300" />
-            <span>Announce Outage</span>
+            <span>{t('gasAlerts', 'Announce Outage')}</span>
           </button>
 
           <button
@@ -133,7 +183,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <Wrench className="w-4 h-4 text-rose-300" />
-            <span>Plant Repairs</span>
+            <span>{t('plantRepairs', 'Plant Repairs')}</span>
           </button>
 
           <button
@@ -141,7 +191,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold transition-colors flex-shrink-0"
           >
             <Receipt className="w-4 h-4 text-teal-300" />
-            <span>Village Ledger</span>
+            <span>{t('villageLedger', 'Village Ledger')}</span>
           </button>
 
           <button
@@ -149,7 +199,7 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-extrabold transition-all shadow-sm flex-shrink-0"
           >
             <Wifi className="w-4 h-4 text-emerald-400" />
-            <span>Sync Center</span>
+            <span>{t('syncCenter', 'Sync Center')}</span>
           </button>
         </div>
       </div>
@@ -328,6 +378,105 @@ const CoordinatorDashboardView = ({ data, onRefresh }) => {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Bio-Slurry Requests Awaiting Coordinator Verification */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-1">
+              <Sprout className="w-3.5 h-3.5" />
+              <span>Bio-Fertilizer Verification Queue</span>
+            </div>
+            <h3 className="text-base font-bold text-slate-900">
+              Pending Household Bio-Slurry Requests ({pendingFertilizerRequests.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Review household farmland orders, verify batch availability, and approve for delivery scheduling.
+            </p>
+          </div>
+          <Link
+            to="/digestate"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <span>Open Digestate Planner</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {loadingFertilizer ? (
+          <div className="py-8 text-center text-xs text-slate-400">Loading pending requests...</div>
+        ) : pendingFertilizerRequests.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-1.5" />
+            <span className="font-semibold text-slate-600 block">All Bio-Slurry Requests Verified</span>
+            <span className="text-[11px] text-slate-400">There are no pending household requests awaiting coordinator verification.</span>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-100">
+                <tr>
+                  <th className="py-3 px-4 rounded-l-xl">Ref & Date</th>
+                  <th className="py-3 px-4">Citizen / Household</th>
+                  <th className="py-3 px-4">Batch & Volume</th>
+                  <th className="py-3 px-4">Farm Plot & Crop</th>
+                  <th className="py-3 px-4">Delivery Notes</th>
+                  <th className="py-3 px-4 text-right rounded-r-xl">Verification Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pendingFertilizerRequests.map((req) => (
+                  <tr key={req._id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-bold text-emerald-800">
+                      <div>{req.requestNumber}</div>
+                      <div className="text-[10px] text-slate-400 font-normal">
+                        {new Date(req.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-800">
+                      <div>{req.household?.headOfFamily || req.user?.name || 'Household'}</div>
+                      <div className="text-[10px] text-slate-400 font-normal">
+                        {req.household?.householdCode || 'Code: N/A'} {req.household?.contactPhone ? `• ${req.household.contactPhone}` : ''}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-extrabold text-slate-900">{req.requestedVolumeLiters} Liters</div>
+                      <div className="text-[10px] text-emerald-700 font-medium">{req.batch?.batchNumber || 'Batch'}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-slate-800">{req.farmPlotName}</div>
+                      <div className="text-[10px] text-emerald-700 font-medium">Crop: {req.primaryCrop}</div>
+                      <div className="text-[10px] text-slate-400 truncate max-w-xs">{req.farmLocation}</div>
+                    </td>
+                    <td className="py-3 px-4 text-[11px] text-slate-600 max-w-xs truncate">
+                      {req.deliveryInstructions || 'Standard barrel delivery'}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => handleApproveFertilizer(req._id)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          title="Verify and Approve Bio-Slurry Request"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Approve & Verify</span>
+                        </button>
+                        <button
+                          onClick={() => handleRejectFertilizer(req._id)}
+                          className="px-2.5 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-colors cursor-pointer"
+                          title="Reject Request"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Quick Action Navigation Grid */}

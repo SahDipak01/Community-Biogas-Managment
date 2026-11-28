@@ -22,6 +22,15 @@ const getPlants = async (req, res, next) => {
         });
       }
       query.village = coordVid;
+    } else if (req.user.role === 'household') {
+      let householdVid = req.user.village ? (req.user.village._id || req.user.village).toString() : null;
+      if (!householdVid) {
+        const hh = await Household.findOne({ user: req.user._id });
+        if (hh && hh.village) householdVid = (hh.village._id || hh.village).toString();
+      }
+      if (householdVid) {
+        query.village = householdVid;
+      }
     } else if (villageId && villageId !== 'all') {
       query.village = villageId;
     }
@@ -69,6 +78,7 @@ const createPlant = async (req, res, next) => {
       plantType,
       capacityM3,
       villageId,
+      village,
       ownerHouseholdId,
       isCommunityPlant = false,
       participatingHouseholdIds = [],
@@ -79,11 +89,18 @@ const createPlant = async (req, res, next) => {
       notes
     } = req.body;
 
-    let assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+    if (villageId && village && villageId.toString() !== village.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Conflicting village identifiers provided'
+      });
+    }
+
+    let assignedVillage = villageId || village || (req.user.village ? req.user.village._id || req.user.village : null);
 
     if (req.user.role === 'coordinator' && req.user.village) {
       const coordVid = (req.user.village._id || req.user.village).toString();
-      if (villageId && villageId.toString() !== coordVid) {
+      if ((villageId && villageId.toString() !== coordVid) || (village && village.toString() !== coordVid)) {
         return res.status(403).json({
           success: false,
           message: 'Access denied: Coordinator cannot register plants in another village.'
@@ -132,9 +149,11 @@ const createPlant = async (req, res, next) => {
     let finalLocation = location;
     if (!finalLocation || !finalLocation.latitude) {
       const v = await Village.findById(assignedVillage);
+      const lat = v?.location?.latitude || 25.3176;
+      const lng = v?.location?.longitude || 82.9739;
       finalLocation = {
-        latitude: v ? v.location.latitude + (Math.random() - 0.5) * 0.005 : 25.3176,
-        longitude: v ? v.location.longitude + (Math.random() - 0.5) * 0.005 : 82.9739
+        latitude: lat + (Math.random() - 0.5) * 0.005,
+        longitude: lng + (Math.random() - 0.5) * 0.005
       };
     }
 
@@ -227,7 +246,13 @@ const updatePlant = async (req, res, next) => {
       });
     }
 
-    const plant = await BiogasPlant.findByIdAndUpdate(req.params.id, req.body, {
+    const updateData = { ...req.body };
+    if (req.user.role === 'coordinator') {
+      delete updateData.village;
+      delete updateData.villageId;
+    }
+
+    const plant = await BiogasPlant.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true
     }).populate('village');

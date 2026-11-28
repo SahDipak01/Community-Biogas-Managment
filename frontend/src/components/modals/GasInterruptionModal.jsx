@@ -67,11 +67,11 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[min(88vh,580px)] overflow-hidden m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -82,10 +82,10 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
             </div>
             <div>
               <h3 className="text-sm font-bold tracking-wide">
-                {language === 'ta' ? 'எரிவாயு விநியோக தடை அறிவிப்பு' : 'Publish Gas Supply Interruption Notice'}
+                {t('gasNoticeTitle', 'Publish Gas Supply Interruption Notice')}
               </h3>
               <p className="text-[11px] text-amber-100">
-                {language === 'ta' ? 'திட்டமிடப்பட்ட பராமரிப்பு அல்லது அவசர பழுது அறிவிப்பு' : 'Notify connected households of maintenance or temporary shutdown'}
+                {t('gasNoticeDesc', 'Notify connected households of maintenance or temporary shutdown')}
               </p>
             </div>
           </div>
@@ -103,12 +103,10 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-slate-900">
-              {language === 'ta' ? 'அறிவிப்பு வெளியிடப்பட்டது!' : 'Interruption Notice Published!'}
+              {t('noticePublished', 'Interruption Notice Published!')}
             </h4>
             <p className="text-xs text-slate-500">
-              {language === 'ta'
-                ? 'பாதிக்கப்பட்ட அனைத்து குடும்பங்களுக்கும் எச்சரிக்கை அனுப்பப்பட்டுள்ளது.'
-                : 'Broadcast notification transmitted to all affected households.'}
+              {t('noticePublishedDesc', 'Broadcast notification transmitted to all affected households.')}
             </p>
           </div>
         ) : (
@@ -122,28 +120,28 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'தடை வகை' : 'Interruption Type'}
+                {t('interruptionType', 'Interruption Type')}
               </label>
               <select
                 value={formData.interruptionType}
                 onChange={(e) => setFormData({ ...formData, interruptionType: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 font-medium"
               >
-                <option value="Planned Maintenance">Planned Maintenance (திட்டமிடப்பட்ட பராமரிப்பு)</option>
-                <option value="Emergency Repair">Emergency Repair (அவசர பழுதுபார்ப்பு)</option>
-                <option value="Pipeline Pressure Drop">Pipeline Pressure Drop (குறைந்த அழுத்தம்)</option>
-                <option value="Feedstock Depletion">Feedstock Depletion (மூலப்பொருள் தட்டுப்பாடு)</option>
-                <option value="Severe Weather / System Freeze">Severe Weather / Freeze (வானிலை பாதிப்பு)</option>
+                <option value="Planned Maintenance">Planned Maintenance</option>
+                <option value="Emergency Repair">Emergency Repair</option>
+                <option value="Pipeline Pressure Drop">Pipeline Pressure Drop</option>
+                <option value="Feedstock Depletion">Feedstock Depletion</option>
+                <option value="Severe Weather / System Freeze">Severe Weather / System Freeze</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'காரணம்' : 'Technical Reason & Explanation'}
+                {t('technicalReason', 'Technical Reason & Explanation')}
               </label>
               <textarea
                 rows={2}
-                placeholder={language === 'ta' ? 'வால்வு மாற்றம், குழாய் சுத்தம் செய்தல்...' : 'e.g. Scheduled main pipeline descaling and pressure valve replacement'}
+                placeholder={t('reasonPlaceholder', 'e.g. Scheduled main pipeline descaling and pressure valve replacement')}
                 value={formData.reason}
                 onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 font-medium"
@@ -154,7 +152,7 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'தொடங்கும் நேரம்' : 'Start Time'}
+                  {t('startTime', 'Start Time')}
                 </label>
                 <input
                   type="datetime-local"
@@ -167,7 +165,7 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'மதிப்பிடப்பட்ட முடியும் நேரம்' : 'Est. Restoration Time'}
+                  {t('restorationTime', 'Est. Restoration Time')}
                 </label>
                 <input
                   type="datetime-local"
@@ -180,7 +178,7 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'பாதிக்கப்பட்ட பகுதிகள் (கமாவால் பிரிக்கவும்)' : 'Affected Pipeline Zones / Areas'}
+                {t('affectedAreas', 'Affected Pipeline Zones / Areas')}
               </label>
               <input
                 type="text"
@@ -196,7 +194,7 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
-                Cancel
+                {t('cancel', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -204,7 +202,7 @@ const GasInterruptionModal = ({ isOpen, onClose, onInterruptionAnnounced }) => {
                 className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/30 flex items-center gap-2"
               >
                 <BellRing className="w-4 h-4" />
-                <span>{submitting ? 'Publishing...' : language === 'ta' ? 'அறிவிப்பை வெளியிடு' : 'Publish Community Notice'}</span>
+                <span>{submitting ? 'Publishing...' : t('publishNotice', 'Publish Community Notice')}</span>
               </button>
             </div>
           </form>

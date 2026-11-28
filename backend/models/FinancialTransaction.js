@@ -83,6 +83,15 @@ const financialTransactionSchema = new mongoose.Schema(
       ref: 'FinancialTransaction',
       default: null
     },
+    isReversed: {
+      type: Boolean,
+      default: false
+    },
+    reversalTransaction: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'FinancialTransaction',
+      default: null
+    },
     reversalReason: {
       type: String,
       default: ''

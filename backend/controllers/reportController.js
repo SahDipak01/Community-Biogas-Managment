@@ -421,11 +421,25 @@ const exportCsvReport = async (req, res, next) => {
   try {
     const { type = 'village_summary', villageId } = req.query;
 
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot export CSV reports of another village.'
+        });
+      }
+    }
+
+    const effectiveVid = req.user.role === 'coordinator' && req.user.village
+      ? (req.user.village._id || req.user.village).toString()
+      : (villageId && villageId !== 'all' ? villageId : null);
+
     let csvContent = '';
     const filename = `biogas_report_${type}_${Date.now()}.csv`;
 
     if (type === 'village_summary') {
-      const villages = await Village.find(villageId && villageId !== 'all' ? { _id: villageId } : {});
+      const villages = await Village.find(effectiveVid ? { _id: effectiveVid } : {});
       csvContent =
         'Village Name,District,State,Households,Cattle Population,Daily Dung Availability (kg),Biogas Plants,Installed Capacity (m3),Est Monthly Savings (INR)\n';
 

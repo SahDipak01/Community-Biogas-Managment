@@ -103,11 +103,11 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-emerald-100 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-emerald-100 flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[min(88vh,580px)] overflow-hidden m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -118,10 +118,10 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
             </div>
             <div>
               <h3 className="text-sm font-bold tracking-wide">
-                {language === 'ta' ? 'கழிவு சேகரிப்பு கோரிக்கை' : 'Schedule Waste Collection Pickup'}
+                {t('wastePickupTitle', 'Schedule Waste Collection Pickup')}
               </h3>
               <p className="text-[11px] text-emerald-100">
-                {language === 'ta' ? 'உங்கள் வீட்டின் மூலப்பொருளை சேகரிக்க தேதி தேர்வு செய்யுங்கள்' : 'Doorstep organic feedstock pickup request'}
+                {t('wastePickupDesc', 'Doorstep organic feedstock pickup request')}
               </p>
             </div>
           </div>
@@ -139,12 +139,10 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-slate-900">
-              {language === 'ta' ? 'கோரிக்கை பதிவு செய்யப்பட்டது!' : 'Pickup Request Submitted!'}
+              {t('pickupSuccessTitle', 'Pickup Request Submitted!')}
             </h4>
             <p className="text-xs text-slate-500">
-              {language === 'ta'
-                ? 'கிராம ஒருங்கிணைப்பாளர் மற்றும் சேகரிப்பாளர் உங்கள் கோரிக்கையை அட்டவணையில் சேர்த்துள்ளனர்.'
-                : 'Your Village Coordinator has scheduled collection for the requested slot.'}
+              {t('pickupSuccessDesc', 'Your Village Coordinator has scheduled collection for the requested slot.')}
             </p>
           </div>
         ) : (
@@ -159,14 +157,14 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
             {/* Waste type checkboxes */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-2">
-                {language === 'ta' ? 'கழிவு வகைகள் (பல தேர்வு செய்யலாம்)' : 'Select Waste Feedstock Types'}
+                {t('selectWasteTypes', 'Select Waste Feedstock Types')}
               </label>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {[
-                  { id: 'Cattle Dung', label: 'Cattle Dung (சாணம்)' },
-                  { id: 'Kitchen Organic Waste', label: 'Kitchen Scraps (சமையலறை கழிவு)' },
-                  { id: 'Agricultural Crop Residue', label: 'Agri Residue (வேளாண் கழிவு)' },
-                  { id: 'Poultry / Farm Litter', label: 'Poultry Litter (பண்ணை கழிவு)' }
+                  { id: 'Cattle Dung', label: 'Cattle Dung (Bovine Manure)' },
+                  { id: 'Kitchen Organic Waste', label: 'Kitchen Organic Scraps' },
+                  { id: 'Agricultural Crop Residue', label: 'Agricultural Crop Residue' },
+                  { id: 'Poultry / Farm Litter', label: 'Poultry / Farm Litter' }
                 ].map((type) => (
                   <button
                     type="button"
@@ -188,7 +186,7 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'அளவு (கிலோ)' : 'Estimated Quantity (kg)'}
+                  {t('estimatedQuantity', 'Estimated Quantity (kg)')}
                 </label>
                 <input
                   type="number"
@@ -203,7 +201,7 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'விருப்பமான தேதி' : 'Preferred Date'}
+                  {t('preferredDate', 'Preferred Date')}
                 </label>
                 <input
                   type="date"
@@ -218,7 +216,7 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
             {/* Time Slot */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'விருப்பமான நேரம்' : 'Preferred Collection Time Slot'}
+                {t('preferredTimeSlot', 'Preferred Collection Time Slot')}
               </label>
               <select
                 value={formData.preferredTimeSlot}
@@ -234,11 +232,11 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
             {/* Landmark & Instructions */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'இடத்தின் அடையாளம் / குறிப்பு' : 'House Landmark & Instructions'}
+                {t('pickupLandmark', 'House Landmark & Instructions')}
               </label>
               <input
                 type="text"
-                placeholder={language === 'ta' ? 'எ.கா. பெரிய வேப்பமரம் அருகில், மாட்டுக்கொட்டகை' : 'e.g. Near Cattle shed / Behind primary school'}
+                placeholder={t('landmarkPlaceholder', 'e.g. Near Cattle shed / Behind primary school')}
                 value={formData.pickupLandmark}
                 onChange={(e) => setFormData({ ...formData, pickupLandmark: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium"
@@ -251,7 +249,7 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
-                Cancel
+                {t('cancel', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -259,7 +257,7 @@ const WastePickupModal = ({ isOpen, onClose, onPickupScheduled }) => {
                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-2"
               >
                 <Recycle className="w-4 h-4" />
-                <span>{submitting ? 'Submitting...' : language === 'ta' ? 'கோரிக்கையை பதிவு செய்' : 'Submit Pickup Request'}</span>
+                <span>{submitting ? t('submitting', 'Submitting...') : t('schedulePickup', 'Submit Pickup Request')}</span>
               </button>
             </div>
           </form>

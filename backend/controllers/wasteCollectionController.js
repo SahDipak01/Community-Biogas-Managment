@@ -4,6 +4,7 @@ const FeedstockRecord = require('../models/FeedstockRecord');
 const DailyContributionLog = require('../models/DailyContributionLog');
 const CommunityAchievement = require('../models/CommunityAchievement');
 const AuditLog = require('../models/AuditLog');
+const { getNextSequence } = require('../utils/atomicSequence');
 
 // @desc    Get waste collection requests
 // @route   GET /api/waste-collection
@@ -76,11 +77,21 @@ const createRequest = async (req, res, next) => {
       householdId,
       wasteTypes,
       estimatedQuantityKg,
+      estimatedWeightKg,
       preferredDate,
+      scheduledDate,
       preferredTimeSlot,
       pickupLocation,
-      additionalInstructions
+      additionalInstructions,
+      notes
     } = req.body;
+
+    const resolvedQty = Number(estimatedQuantityKg || estimatedWeightKg) || 10;
+    const resolvedDate = new Date(preferredDate || scheduledDate || Date.now());
+    const resolvedSlot = ['Morning (06:00 - 09:00)', 'Mid-day (10:00 - 13:00)', 'Evening (16:00 - 19:00)'].includes(preferredTimeSlot)
+      ? preferredTimeSlot
+      : 'Morning (06:00 - 09:00)';
+    const resolvedNotes = additionalInstructions || notes || '';
 
     let targetHousehold = null;
     if (req.user.role === 'household') {
@@ -99,8 +110,7 @@ const createRequest = async (req, res, next) => {
       });
     }
 
-    const reqCount = await WasteCollectionRequest.countDocuments();
-    const requestNumber = `WCR-${new Date().getFullYear()}-${String(reqCount + 1).padStart(4, '0')}`;
+    const requestNumber = await getNextSequence('WCR', 4, new Date().getFullYear(), WasteCollectionRequest);
 
     const location = pickupLocation || {
       address: `Household ${targetHousehold.householdCode}, ${targetHousehold.headOfFamily}`,
@@ -120,11 +130,11 @@ const createRequest = async (req, res, next) => {
       user: req.user._id,
       village: targetHousehold.village,
       wasteTypes: normalizedWasteTypes,
-      estimatedQuantityKg: Number(estimatedQuantityKg) || 10,
-      preferredDate: new Date(preferredDate || Date.now()),
-      preferredTimeSlot: preferredTimeSlot || 'Morning (06:00 - 09:00)',
+      estimatedQuantityKg: resolvedQty,
+      preferredDate: resolvedDate,
+      preferredTimeSlot: resolvedSlot,
       pickupLocation: location,
-      additionalInstructions: additionalInstructions || '',
+      additionalInstructions: resolvedNotes,
       status: 'Submitted'
     });
 
@@ -325,10 +335,83 @@ const getSchedules = async (req, res, next) => {
   }
 };
 
+// @desc    Cancel a pending waste collection request
+// @route   PUT /api/waste-collection/:id/cancel
+// @access  Private (Household owner, Coordinator, Admin)
+const cancelRequest = async (req, res, next) => {
+  try {
+    const request = await WasteCollectionRequest.findById(req.params.id)
+      .populate('household', 'householdCode user');
+
+    if (!request) {
+      return res.status(404).json({ success: false, message: 'Collection request not found' });
+    }
+
+    if (req.user.role === 'household') {
+      const isOwner = (request.user && request.user.toString() === req.user._id.toString()) ||
+                      (request.household && request.household.user && request.household.user.toString() === req.user._id.toString());
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You cannot cancel another household pickup request.'
+        });
+      }
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      const reqVid = request.village ? request.village.toString() : '';
+      if (coordVid !== reqVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot cancel requests outside assigned village.'
+        });
+      }
+    }
+
+    if (request.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'This waste pickup request is already cancelled.'
+      });
+    }
+
+    if (request.status === 'Collected') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot cancel a waste pickup that has already been collected.'
+      });
+    }
+
+    request.status = 'Cancelled';
+    request.missedReason = req.body.cancellationReason || req.body.reason || 'Cancelled by user';
+    await request.save();
+
+    await AuditLog.create({
+      actor: req.user._id,
+      actorName: req.user.name,
+      actorEmail: req.user.email,
+      actorRole: req.user.role,
+      action: 'COLLECTION_REQUEST_CANCELLED',
+      entityType: 'WasteCollectionRequest',
+      entityId: request._id.toString(),
+      summary: `Cancelled waste pickup request ${request.requestNumber}`,
+      metadata: { requestNumber: request.requestNumber, reason: request.missedReason }
+    });
+
+    res.json({
+      success: true,
+      message: 'Waste collection request cancelled successfully',
+      data: request
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getRequests,
   createRequest,
   updateStatus,
   recordCompletion,
+  cancelRequest,
   getSchedules
 };

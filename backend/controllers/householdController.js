@@ -237,7 +237,24 @@ const updateHousehold = async (req, res, next) => {
       }
     }
 
-    const household = await Household.findByIdAndUpdate(req.params.id, req.body, {
+    const updateData = { ...req.body };
+    if (req.user.role === 'household') {
+      delete updateData.householdCode;
+      delete updateData.village;
+      delete updateData.villageId;
+      delete updateData.user;
+      delete updateData.status;
+      delete updateData.dailyFeedstockLogged;
+      delete updateData.totalWasteHandedOverKg;
+      delete updateData.incentivePointsTotal;
+    } else if (req.user.role === 'coordinator') {
+      delete updateData.householdCode;
+      delete updateData.village;
+      delete updateData.villageId;
+      delete updateData.user;
+    }
+
+    const household = await Household.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true
     }).populate('village');
@@ -414,8 +431,66 @@ const updateMyHouseholdProfile = async (req, res, next) => {
   }
 };
 
+// @desc    Get household by ID with cattle data & scoping
+// @route   GET /api/households/:id
+// @access  Private
+const getHouseholdById = async (req, res, next) => {
+  try {
+    const household = await Household.findById(req.params.id)
+      .populate('village', 'name district state')
+      .populate('biogasPlant', 'plantName plantCode capacityM3 status');
+
+    if (!household) {
+      return res.status(404).json({
+        success: false,
+        message: 'Household not found.'
+      });
+    }
+
+    // Role-based access control
+    if (req.user.role === 'household') {
+      const myHh = await Household.findOne({ user: req.user._id });
+      const myHhId = myHh ? myHh._id.toString() : (req.user.household ? req.user.household.toString() : '');
+      if (household._id.toString() !== myHhId) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You cannot view other household profiles.'
+        });
+      }
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      const hhVid = household.village ? (household.village._id || household.village).toString() : '';
+      if (coordVid !== hhVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view households outside assigned village.'
+        });
+      }
+    }
+
+    const cattle = await CattleRecord.find({ household: household._id });
+    const totalCattle = cattle.reduce((acc, c) => acc + (c.count || 0), 0);
+    const dailyDung = cattle.reduce((acc, c) => acc + (c.dailyDungTotalKg || 0), 0);
+
+    res.json({
+      success: true,
+      data: {
+        ...household.toObject(),
+        cattleSummary: {
+          totalCattle,
+          dailyDungKg: dailyDung,
+          records: cattle
+        }
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getHouseholds,
+  getHouseholdById,
   createHousehold,
   updateHousehold,
   getMyHouseholdProfile,

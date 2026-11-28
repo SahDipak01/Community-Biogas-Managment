@@ -199,7 +199,16 @@ const getVillageBaseline = async (req, res, next) => {
   try {
     const { villageId } = req.query;
     let village = null;
-    if (villageId && villageId !== 'all') {
+    if (req.user?.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (villageId && villageId !== 'all' && villageId.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot view simulation baseline of another village.'
+        });
+      }
+      village = await Village.findById(coordVid);
+    } else if (villageId && villageId !== 'all') {
       village = await Village.findById(villageId);
     } else if (req.user?.village) {
       village = await Village.findById(req.user.village._id || req.user.village);

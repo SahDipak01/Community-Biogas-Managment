@@ -2,6 +2,7 @@ const SubsidyApplication = require('../models/SubsidyApplication');
 const GovernmentScheme = require('../models/GovernmentScheme');
 const Household = require('../models/Household');
 const AuditLog = require('../models/AuditLog');
+const { getNextSequence } = require('../utils/atomicSequence');
 
 // @desc    Get subsidy applications
 // @route   GET /api/subsidies
@@ -80,8 +81,7 @@ const applyForSubsidy = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Government Scheme not found' });
     }
 
-    const appCount = await SubsidyApplication.countDocuments();
-    const applicationNumber = `SUB-${new Date().getFullYear()}-${String(appCount + 1).padStart(4, '0')}`;
+    const applicationNumber = await getNextSequence('SUB', 4, new Date().getFullYear(), SubsidyApplication);
 
     // Estimated subsidy calculation based on scheme rules
     const cap = Number(plantCapacityRequestedM3) || 2;

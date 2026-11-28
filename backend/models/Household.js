@@ -74,6 +74,11 @@ const householdSchema = new mongoose.Schema(
     willingToPoolWaste: {
       type: Boolean,
       default: true
+    },
+    status: {
+      type: String,
+      enum: ['Active', 'Inactive', 'Pending'],
+      default: 'Active'
     }
   },
   {

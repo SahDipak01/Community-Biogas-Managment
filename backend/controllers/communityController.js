@@ -157,7 +157,27 @@ const createContributionAgreement = async (req, res, next) => {
       notes
     } = req.body;
 
-    const assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+    let assignedVillage = villageId || (req.user.village ? req.user.village._id || req.user.village : null);
+
+    if (req.user.role === 'household') {
+      const myHousehold = await Household.findOne({ user: req.user._id });
+      if (!myHousehold || myHousehold._id.toString() !== householdId.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You can only register contribution agreements for your own household.'
+        });
+      }
+      assignedVillage = myHousehold.village;
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (assignedVillage && assignedVillage.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot register contribution agreements outside assigned village.'
+        });
+      }
+      assignedVillage = coordVid;
+    }
 
     if (!assignedVillage) {
       return res.status(400).json({ success: false, message: 'Village ID is required' });

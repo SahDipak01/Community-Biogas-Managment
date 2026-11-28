@@ -14,7 +14,24 @@ const getMonitoringRecords = async (req, res, next) => {
     const { plantId, readingType, page = 1, limit = 20 } = req.query;
 
     const query = {};
-    if (plantId && plantId !== 'all') {
+    if (req.user && req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (plantId && plantId !== 'all') {
+        const checkPlant = await BiogasPlant.findById(plantId);
+        if (checkPlant && checkPlant.village && checkPlant.village.toString() !== coordVid) {
+          return res.status(403).json({
+            success: false,
+            message: 'Access denied: Coordinator cannot view telemetry for plants outside assigned village.'
+          });
+        }
+        query.plant = mongoose.Types.ObjectId.isValid(plantId)
+          ? new mongoose.Types.ObjectId(plantId)
+          : plantId;
+      } else {
+        const villagePlants = await BiogasPlant.find({ village: coordVid }).select('_id');
+        query.plant = { $in: villagePlants.map((p) => p._id) };
+      }
+    } else if (plantId && plantId !== 'all') {
       query.plant = mongoose.Types.ObjectId.isValid(plantId)
         ? new mongoose.Types.ObjectId(plantId)
         : plantId;

@@ -79,11 +79,11 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[min(88vh,580px)] overflow-hidden m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -94,10 +94,10 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
             </div>
             <div>
               <h3 className="text-sm font-bold tracking-wide">
-                {language === 'ta' ? 'அரசு மானிய உதவி விண்ணப்பம்' : 'Apply for Government Biogas Subsidy'}
+                {t('subsidyTitle', 'Apply for Government Biogas Subsidy')}
               </h3>
               <p className="text-[11px] text-emerald-100">
-                {language === 'ta' ? 'MNRE & GOBARdhan திட்டங்களின் நேரடி உதவி' : 'Direct Central Financial Assistance (MNRE / GOBARdhan)'}
+                {t('subsidyDesc', 'Direct Central Financial Assistance (MNRE / GOBARdhan)')}
               </p>
             </div>
           </div>
@@ -115,12 +115,10 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-slate-900">
-              {language === 'ta' ? 'மானியம் விண்ணப்பம் சமர்ப்பிக்கப்பட்டது!' : 'Application Submitted for Verification!'}
+              {t('subsidySuccessTitle', 'Application Submitted for Verification!')}
             </h4>
             <p className="text-xs text-slate-500">
-              {language === 'ta'
-                ? 'கிராம ஒருங்கிணைப்பாளர் உங்கள் ஆவணங்களை சரிபார்த்து மானிய குழுவிற்கு பரிந்துரைப்பார்.'
-                : 'Your Village Coordinator will verify cattle and land eligibility before sanctioning.'}
+              {t('subsidySuccessDesc', 'Your Village Coordinator will verify cattle and land eligibility before sanctioning.')}
             </p>
           </div>
         ) : (
@@ -134,7 +132,7 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'அரசு திட்டம் தேர்வு செய்க' : 'Select Official Subsidy Scheme'}
+                {t('selectSubsidyScheme', 'Select Official Subsidy Scheme')}
               </label>
               <select
                 value={selectedScheme}
@@ -152,7 +150,7 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'தேவையான ஆலை திறன் (m³)' : 'Plant Capacity Requested (m³)'}
+                  {t('plantCapacityRequested', 'Plant Capacity Requested (m³)')}
                 </label>
                 <input
                   type="number"
@@ -167,7 +165,7 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {language === 'ta' ? 'கால்நடைகளின் எண்ணிக்கை' : 'Verified Cattle Count'}
+                  {t('cattleCount', 'Verified Cattle Count')}
                 </label>
                 <input
                   type="number"
@@ -184,10 +182,10 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900 space-y-1">
               <div className="font-bold flex items-center gap-1.5 text-emerald-800">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Document Verification Checklist</span>
+                <span>{t('docVerificationChecklist', 'Document Verification Checklist')}</span>
               </div>
               <p className="text-[11px] text-emerald-700">
-                Aadhaar card, Land Record (Khata/Patta), and Gram Panchayat Cattle Certificate required for field verification.
+                {t('docVerificationNote', 'Aadhaar card, Land Record (Khata/Patta), and Gram Panchayat Cattle Certificate required for field verification.')}
               </p>
             </div>
 
@@ -197,7 +195,7 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
-                Cancel
+                {t('cancel', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -205,7 +203,7 @@ const SubsidyApplyModal = ({ isOpen, onClose, onApplied }) => {
                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-2"
               >
                 <Landmark className="w-4 h-4" />
-                <span>{submitting ? 'Submitting...' : language === 'ta' ? 'விண்ணப்பிக்கவும்' : 'Submit Subsidy Application'}</span>
+                <span>{submitting ? t('submitting', 'Submitting...') : t('applyScheme', 'Submit Subsidy Application')}</span>
               </button>
             </div>
           </form>

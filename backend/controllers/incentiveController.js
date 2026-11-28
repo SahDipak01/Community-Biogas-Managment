@@ -268,6 +268,24 @@ const logDailyContribution = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Household not found' });
     }
 
+    if (req.user.role === 'household') {
+      const myHousehold = await Household.findOne({ user: req.user._id });
+      if (!myHousehold || myHousehold._id.toString() !== householdId.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You can only log contributions for your own household.'
+        });
+      }
+    } else if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (household.village && household.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot log contributions for households outside assigned village.'
+        });
+      }
+    }
+
     const assignedVillage = villageId || household.village;
     const dung = Math.max(0, Number(dungKg) || 0);
     const agri = Math.max(0, Number(agriWasteKg) || 0);

@@ -1,6 +1,17 @@
 const CommunityComplaint = require('../models/CommunityComplaint');
 const Household = require('../models/Household');
 const AuditLog = require('../models/AuditLog');
+const { getNextSequence } = require('../utils/atomicSequence');
+
+const VALID_CATEGORIES = [
+  'Gas Supply & Distribution',
+  'Waste Collection Service',
+  'Fertilizer & Slurry Allocation',
+  'Billing & Financial Records',
+  'Coordinator / Worker Conduct',
+  'Subsidy & Scheme Application',
+  'General Suggestion / Feedback'
+];
 
 // @desc    Get community grievances and complaints
 // @route   GET /api/complaints
@@ -53,7 +64,32 @@ const getComplaints = async (req, res, next) => {
 // @access  Private
 const createComplaint = async (req, res, next) => {
   try {
-    const { category, subject, description, priority, householdId } = req.body;
+    const { category, subject, title, description, priority, householdId } = req.body;
+
+    const resolvedSubject = (subject || title || (description ? String(description).slice(0, 50) : 'Community Grievance')).trim();
+    let resolvedCategory = category || 'Gas Supply & Distribution';
+    if (resolvedCategory === 'Waste Collection Delay') resolvedCategory = 'Waste Collection Service';
+
+    if (!VALID_CATEGORIES.includes(resolvedCategory)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid complaint category. Must be one of: ${VALID_CATEGORIES.join(', ')}`
+      });
+    }
+
+    if (!description || typeof description !== 'string' || description.trim().length < 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'Complaint description must be at least 5 characters long.'
+      });
+    }
+
+    if (description.trim().length > 2000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Complaint description cannot exceed 2000 characters.'
+      });
+    }
 
     let targetHousehold = null;
     if (req.user.role === 'household') {
@@ -67,16 +103,15 @@ const createComplaint = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Village association is required' });
     }
 
-    const ticketCount = await CommunityComplaint.countDocuments();
-    const ticketNumber = `CMP-${new Date().getFullYear()}-${String(ticketCount + 1).padStart(4, '0')}`;
+    const ticketNumber = await getNextSequence('CMP', 4, new Date().getFullYear(), CommunityComplaint);
 
     const complaint = await CommunityComplaint.create({
       ticketNumber,
       household: targetHousehold?._id || null,
       user: req.user._id,
       village: vid,
-      category: category || 'Gas Supply & Distribution',
-      subject,
+      category: resolvedCategory,
+      subject: resolvedSubject,
       description,
       priority: priority || 'Medium',
       status: 'Submitted'

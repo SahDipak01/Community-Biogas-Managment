@@ -2,6 +2,7 @@ const EmergencyIncident = require('../models/EmergencyIncident');
 const BiogasPlant = require('../models/BiogasPlant');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
+const { getNextSequence } = require('../utils/atomicSequence');
 
 // @desc    Get emergency safety incidents
 // @route   GET /api/emergencies
@@ -51,29 +52,35 @@ const reportEmergency = async (req, res, next) => {
   try {
     const {
       biogasPlantId,
+      plant,
+      biogasPlant,
       villageId,
+      village,
       incidentType,
       severity,
       locationDescription,
       details,
+      immediateActions,
       immediateActionsTaken
     } = req.body;
 
+    const resolvedPlantId = biogasPlantId || plant || biogasPlant;
+    const resolvedVillageId = villageId || village;
+
     let targetPlant = null;
-    if (biogasPlantId) {
-      targetPlant = await BiogasPlant.findById(biogasPlantId);
+    if (resolvedPlantId) {
+      targetPlant = await BiogasPlant.findById(resolvedPlantId);
     } else {
-      const vid = villageId || (req.user.village?._id || req.user.village);
+      const vid = resolvedVillageId || (req.user.village?._id || req.user.village);
       targetPlant = await BiogasPlant.findOne({ village: vid });
     }
 
-    const vid = targetPlant?.village || villageId || (req.user.village?._id || req.user.village);
+    const vid = targetPlant?.village || resolvedVillageId || (req.user.village?._id || req.user.village);
     if (!vid) {
       return res.status(400).json({ success: false, message: 'Village association is required' });
     }
 
-    const count = await EmergencyIncident.countDocuments();
-    const incidentNumber = `EMG-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
+    const incidentNumber = await getNextSequence('EMG', 4, new Date().getFullYear(), EmergencyIncident);
 
     const incident = await EmergencyIncident.create({
       incidentNumber,
@@ -149,6 +156,16 @@ const updateEmergencyStatus = async (req, res, next) => {
 
     if (!incident) {
       return res.status(404).json({ success: false, message: 'Emergency record not found' });
+    }
+
+    if (req.user.role === 'coordinator' && req.user.village) {
+      const coordVid = (req.user.village._id || req.user.village).toString();
+      if (incident.village && incident.village.toString() !== coordVid) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Coordinator cannot update emergency incidents outside assigned village.'
+        });
+      }
     }
 
     incident.status = status;

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import StatCard from '../common/StatCard';
 import api from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import WastePickupModal from '../modals/WastePickupModal';
 import PlantBreakdownModal from '../modals/PlantBreakdownModal';
 import GrievanceModal from '../modals/GrievanceModal';
@@ -38,6 +39,7 @@ import {
 
 const HouseholdDashboardView = ({ data, onRefresh }) => {
   const { householdData } = data || {};
+  const { user, isAdmin, isCoordinator } = useAuth();
   const { addToast } = useNotification();
   const { t, language } = useLanguage();
 
@@ -49,8 +51,60 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
   const [showSlurryModal, setShowSlurryModal] = useState(false);
   const [showLedgerModal, setShowLedgerModal] = useState(false);
 
-  const [dungKg, setDungKg] = useState(20);
-  const [kitchenWasteKg, setKitchenWasteKg] = useState(2);
+  // Household Fertilizer Requests State
+  const [fertilizerRequests, setFertilizerRequests] = useState([]);
+  const [loadingFertilizerRequests, setLoadingFertilizerRequests] = useState(false);
+
+  const loadFertilizerRequests = async () => {
+    try {
+      setLoadingFertilizerRequests(true);
+      const res = await api.get('/digestate/requests');
+      if (res.data.success && Array.isArray(res.data.data)) {
+        setFertilizerRequests(res.data.data);
+      }
+    } catch (err) {
+      console.warn('Failed to load fertilizer requests:', err.message);
+    } finally {
+      setLoadingFertilizerRequests(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFertilizerRequests();
+  }, []);
+
+  const handleApproveFertilizerRequest = async (reqId) => {
+    try {
+      const res = await api.put(`/digestate/requests/${reqId}/approve`, {});
+      if (res.data.success) {
+        addToast('Bio-slurry fertilizer request approved and verified!', 'success');
+        loadFertilizerRequests();
+        if (onRefresh) onRefresh();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to approve request', 'error');
+    }
+  };
+
+  const handleCancelFertilizerRequest = async (reqId) => {
+    if (!window.confirm('Are you sure you want to cancel this pending bio-slurry fertilizer request?')) return;
+    try {
+      const res = await api.put(`/digestate/requests/${reqId}/cancel`, {
+        cancellationReason: 'Cancelled by household from dashboard.'
+      });
+      if (res.data.success) {
+        addToast('Fertilizer request cancelled and inventory released.', 'info');
+        loadFertilizerRequests();
+        if (onRefresh) onRefresh();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to cancel request', 'error');
+    }
+  };
+
+  const [dungKg, setDungKg] = useState('15');
+  const [kitchenWasteKg, setKitchenWasteKg] = useState('5');
+  const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   // Household Savings Calculator State (Phase 13)
@@ -77,29 +131,54 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
   const handleSelfLog = async (e) => {
     e.preventDefault();
     if (!household?._id) {
-      addToast('No household profile linked', 'error');
+      addToast('No registered household profile linked to this account.', 'error');
       return;
     }
 
+    const errors = {};
+    const dNum = Number(dungKg);
+    const kNum = Number(kitchenWasteKg);
+
+    if (dungKg === '' || isNaN(dNum) || !isFinite(dNum)) {
+      errors.dung = 'Please enter a valid numeric bovine dung quantity.';
+    } else if (dNum < 0) {
+      errors.dung = 'Bovine dung quantity cannot be negative.';
+    } else if (String(dungKg).includes('.') && String(dungKg).split('.')[1].length > 2) {
+      errors.dung = 'Bovine dung quantity cannot exceed 2 decimal places.';
+    } else if (dNum > 2000) {
+      errors.dung = 'Bovine dung quantity cannot exceed 2,000 kg.';
+    }
+
+    if (kitchenWasteKg === '' || isNaN(kNum) || !isFinite(kNum)) {
+      errors.kitchen = 'Please enter a valid numeric kitchen scrap quantity.';
+    } else if (kNum < 0) {
+      errors.kitchen = 'Kitchen scrap quantity cannot be negative.';
+    } else if (String(kitchenWasteKg).includes('.') && String(kitchenWasteKg).split('.')[1].length > 2) {
+      errors.kitchen = 'Kitchen scrap quantity cannot exceed 2 decimal places.';
+    } else if (kNum > 100) {
+      errors.kitchen = 'Kitchen scrap quantity cannot exceed 100 kg.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    setFormErrors({});
     try {
       setSubmitting(true);
-      const res = await api.post('/feedstock', {
-        villageId: household.village?._id,
-        householdId: household._id,
-        dungKg: Number(dungKg),
-        agriWasteKg: 0,
-        kitchenWasteKg: Number(kitchenWasteKg),
-        status: 'Recorded',
-        season: 'Summer'
+      const res = await api.post('/feedstock/self-log', {
+        dungKg: dNum,
+        kitchenWasteKg: kNum
       });
 
       if (res.data.success) {
-        addToast('Today’s contribution successfully recorded!', 'success');
+        addToast(res.data.message || 'Today’s daily waste handover successfully logged!', 'success');
         setModalOpen(false);
         if (onRefresh) onRefresh();
       }
     } catch (err) {
-      addToast(err.response?.data?.message || 'Failed to submit contribution', 'error');
+      addToast(err.response?.data?.message || 'Failed to submit daily waste handover', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +208,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-extrabold shadow-md transition-transform active:scale-95"
           >
             <Calendar className="w-4 h-4 text-emerald-600" />
-            <span>{language === 'ta' ? 'கழிவு சேகரிப்பு கோரிக்கை' : 'Schedule Waste Pickup'}</span>
+            <span>{t('schedulePickup', 'Schedule Waste Pickup')}</span>
           </button>
 
           <button
@@ -137,7 +216,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-400/30 text-white text-xs font-bold transition-transform active:scale-95"
           >
             <PlusCircle className="w-4 h-4 text-emerald-300" />
-            <span>{language === 'ta' ? 'இன்றைய கழிவு பதிவு' : 'Self-Log Waste'}</span>
+            <span>{t('logWasteToday', 'Self-Log Waste')}</span>
           </button>
 
           <button
@@ -145,7 +224,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold"
           >
             <Wrench className="w-4 h-4 text-amber-300" />
-            <span>{language === 'ta' ? 'பழுது புகாரளி' : 'Report Issue'}</span>
+            <span>{t('reportIssue', 'Report Issue')}</span>
           </button>
 
           <button
@@ -153,7 +232,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold"
           >
             <MessageSquare className="w-4 h-4 text-sky-300" />
-            <span>{language === 'ta' ? 'குறைதீர்ப்பு' : 'Grievance'}</span>
+            <span>{t('lodgeGrievance', 'Grievance')}</span>
           </button>
 
           <button
@@ -161,7 +240,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold"
           >
             <Sprout className="w-4 h-4 text-teal-300" />
-            <span>{language === 'ta' ? 'உரம் முன்பதிவு' : 'Bio-Slurry'}</span>
+            <span>{t('orderSlurry', 'Bio-Slurry')}</span>
           </button>
 
           <button
@@ -169,7 +248,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold"
           >
             <Receipt className="w-4 h-4 text-slate-300" />
-            <span>{language === 'ta' ? 'ரசீதுகள்' : 'Ledger & Receipts'}</span>
+            <span>{t('finances', 'Ledger & Receipts')}</span>
           </button>
         </div>
       </div>
@@ -315,11 +394,11 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-100">
               <tr>
-                <th className="py-3 px-4 rounded-l-xl">Collection Date</th>
+                <th className="py-3 px-4 rounded-l-xl">Reference / Date</th>
                 <th className="py-3 px-4 text-center">Bovine Dung</th>
                 <th className="py-3 px-4 text-center">Kitchen Scrap</th>
                 <th className="py-3 px-4 text-center">Total Handed Over</th>
-                <th className="py-3 px-4 text-center">Collector</th>
+                <th className="py-3 px-4 text-center">Intake Mode</th>
                 <th className="py-3 px-4 text-right rounded-r-xl">Status</th>
               </tr>
             </thead>
@@ -331,27 +410,179 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
                   </td>
                 </tr>
               ) : (
-                recentContributions.map((rec) => (
-                  <tr key={rec._id} className="hover:bg-slate-50/70 transition-colors">
+                recentContributions.map((rec) => {
+                  const statusStyles = {
+                    Submitted: 'bg-blue-100 text-blue-800',
+                    'Pending Verification': 'bg-amber-100 text-amber-800',
+                    Verified: 'bg-purple-100 text-purple-800',
+                    'Collection Scheduled': 'bg-indigo-100 text-indigo-800',
+                    Collected: 'bg-emerald-100 text-emerald-800',
+                    'Fed to Digester': 'bg-emerald-100 text-emerald-800',
+                    Recorded: 'bg-emerald-100 text-emerald-800',
+                    Rejected: 'bg-red-100 text-red-800',
+                    Cancelled: 'bg-slate-100 text-slate-600'
+                  };
+                  return (
+                    <tr key={rec._id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3.5 px-4 font-medium text-slate-800">
+                        <div className="font-bold text-slate-900 text-xs">
+                          {rec.referenceNumber || 'DWH-' + rec._id.slice(-6).toUpperCase()}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {new Date(rec.reportingDate || rec.collectionDate).toLocaleDateString()}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-center font-semibold text-emerald-700">
+                        {rec.dungKg} kg
+                      </td>
+                      <td className="py-3.5 px-4 text-center text-slate-600">
+                        {rec.kitchenWasteKg || 0} kg
+                      </td>
+                      <td className="py-3.5 px-4 text-center font-bold text-slate-900">
+                        {rec.totalKg} kg
+                      </td>
+                      <td className="py-3.5 px-4 text-center text-slate-500">
+                        {rec.collectorName || 'Self-Logged'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusStyles[rec.status] || 'bg-slate-100 text-slate-700'}`}>
+                          {rec.status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* My Organic Fertilizer Requests */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-1">
+              <Sprout className="w-3.5 h-3.5" />
+              <span>Bio-Slurry Requests</span>
+            </div>
+            <h3 className="text-base font-bold text-slate-900">My Organic Fertilizer Requests</h3>
+            <p className="text-xs text-slate-500">
+              Track and manage bio-slurry orders for your farm plots. Pending requests are verified and approved by your Village Coordinator before tanker dispatch.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowSlurryModal(true)}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 flex items-center gap-2 self-start sm:self-auto"
+          >
+            <Sprout className="w-4 h-4" />
+            <span>Request Bio-Slurry</span>
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-100">
+              <tr>
+                <th className="py-3 px-4 rounded-l-xl">Reference # & Date</th>
+                <th className="py-3 px-4">Batch Number</th>
+                <th className="py-3 px-4 text-center">Volume (L)</th>
+                <th className="py-3 px-4">Farm Plot & Crop</th>
+                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-right rounded-r-xl">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loadingFertilizerRequests ? (
+                <tr>
+                  <td colSpan="6" className="py-6 text-center text-slate-400">Loading fertilizer requests...</td>
+                </tr>
+              ) : fertilizerRequests.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="py-6 text-center text-slate-400">
+                    No organic bio-slurry requests submitted yet. Click "Request Bio-Slurry" to request fertilizer for your crops.
+                  </td>
+                </tr>
+              ) : (
+                fertilizerRequests.map((req) => (
+                  <tr key={req._id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-emerald-800">
+                      <div>{req.requestNumber}</div>
+                      <div className="text-[10px] text-slate-400 font-normal">
+                        {new Date(req.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </div>
+                    </td>
                     <td className="py-3.5 px-4 font-medium text-slate-800">
-                      {new Date(rec.collectionDate).toLocaleDateString()}
+                      {req.batch?.batchNumber || 'Digestate Batch'}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-semibold text-emerald-700">
-                      {rec.dungKg} kg
+                    <td className="py-3.5 px-4 text-center font-extrabold text-slate-900">
+                      {req.requestedVolumeLiters} L
+                      {req.approvedVolumeLiters > 0 && req.approvedVolumeLiters !== req.requestedVolumeLiters && (
+                        <div className="text-[10px] text-emerald-600 font-bold">Appr: {req.approvedVolumeLiters} L</div>
+                      )}
                     </td>
-                    <td className="py-3.5 px-4 text-center text-slate-600">
-                      {rec.kitchenWasteKg || 0} kg
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-slate-800">{req.farmPlotName}</div>
+                      <div className="text-[10px] text-emerald-700 font-medium">Crop: {req.primaryCrop}</div>
+                      <div className="text-[10px] text-slate-400 truncate max-w-xs">{req.farmLocation}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-center font-bold text-slate-900">
-                      {rec.totalKg} kg
-                    </td>
-                    <td className="py-3.5 px-4 text-center text-slate-500">
-                      {rec.collectorName || 'Village SHG'}
+                    <td className="py-3.5 px-4 text-center">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          req.status === 'Approved'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : req.status === 'Fulfilled'
+                            ? 'bg-sky-100 text-sky-800 border-sky-300'
+                            : req.status === 'Rejected'
+                            ? 'bg-rose-100 text-rose-800 border-rose-300'
+                            : req.status === 'Cancelled'
+                            ? 'bg-slate-100 text-slate-600 border-slate-300'
+                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}
+                      >
+                        {req.status}
+                      </span>
+                      {req.status === 'Pending' && (
+                        <span className="text-[9px] text-amber-700 font-semibold block mt-0.5 whitespace-nowrap">
+                          Awaiting Coordinator Verification
+                        </span>
+                      )}
+                      {req.rejectionReason && (
+                        <div className="text-[10px] text-rose-600 mt-0.5 truncate max-w-xs" title={req.rejectionReason}>
+                          {req.rejectionReason}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {rec.status}
-                      </span>
+                      {['Pending', 'Reserved'].includes(req.status) ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          {(isAdmin || isCoordinator) && (
+                            <button
+                              onClick={() => handleApproveFertilizerRequest(req._id)}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition-colors flex items-center gap-1"
+                              title="Verify & Approve Slurry Request"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Verify & Approve</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleCancelFertilizerRequest(req._id)}
+                            className="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : req.status === 'Approved' ? (
+                        <div className="text-right">
+                          <span className="text-[11px] font-bold text-emerald-700 block">Approved</span>
+                          <span className="text-[9px] text-slate-400">Awaiting Tanker Dispatch</span>
+                        </div>
+                      ) : req.status === 'Fulfilled' ? (
+                        <span className="text-[11px] font-bold text-sky-700">Delivered</span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -419,7 +650,10 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
                 <h3 className="font-bold text-base text-slate-900">Self-Log Today's Waste</h3>
               </div>
               <button
-                onClick={() => setModalOpen(false)}
+                onClick={() => {
+                  setModalOpen(false);
+                  setFormErrors({});
+                }}
                 className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
@@ -433,15 +667,24 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
                 </label>
                 <input
                   type="number"
-                  min="1"
-                  step="0.5"
+                  min="0"
+                  step="0.01"
                   value={dungKg}
-                  onChange={(e) => setDungKg(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => {
+                    setDungKg(e.target.value);
+                    if (formErrors.dung) setFormErrors((prev) => ({ ...prev, dung: null }));
+                  }}
+                  className={`w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-2 ${
+                    formErrors.dung ? 'border-red-300 focus:ring-red-500' : 'border-slate-200 focus:ring-emerald-500'
+                  }`}
+                  placeholder="0.00"
                   required
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">
-                  Based on your {cattleSummary.totalHead} cattle (typical: ~{cattleSummary.dailyDungKg} kg)
+                {formErrors.dung && (
+                  <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.dung}</p>
+                )}
+                <span className="text-[10px] text-slate-500 mt-1 block">
+                  Registered cattle: {cattleSummary.totalHead || 0}. Typical estimated production: approximately {cattleSummary.dailyDungKg || ((cattleSummary.totalHead || 0) * 13)} kg/day.
                 </span>
               </div>
 
@@ -452,24 +695,36 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
                 <input
                   type="number"
                   min="0"
-                  step="0.5"
+                  step="0.01"
                   value={kitchenWasteKg}
-                  onChange={(e) => setKitchenWasteKg(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => {
+                    setKitchenWasteKg(e.target.value);
+                    if (formErrors.kitchen) setFormErrors((prev) => ({ ...prev, kitchen: null }));
+                  }}
+                  className={`w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-2 ${
+                    formErrors.kitchen ? 'border-red-300 focus:ring-red-500' : 'border-slate-200 focus:ring-emerald-500'
+                  }`}
+                  placeholder="0.00"
                 />
+                {formErrors.kitchen && (
+                  <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.kitchen}</p>
+                )}
               </div>
 
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 flex items-center justify-between text-xs">
                 <span className="text-emerald-800 font-medium">Total Daily Feedstock:</span>
-                <span className="font-extrabold text-emerald-900">
-                  {Number(dungKg) + Number(kitchenWasteKg)} kg
+                <span className="font-extrabold text-emerald-900 text-sm">
+                  {((Number(dungKg) >= 0 ? Number(dungKg) : 0) + (Number(kitchenWasteKg) >= 0 ? Number(kitchenWasteKg) : 0)).toFixed(2)} kg
                 </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={() => {
+                    setModalOpen(false);
+                    setFormErrors({});
+                  }}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
@@ -496,10 +751,10 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                {language === 'ta' ? 'குடும்ப ஆற்றல் சேமிப்பு கணக்கீடு (Energy Savings)' : 'Household Energy & LPG Savings Calculator'}
+                {t('energySavingsTitle', 'Household Energy & LPG Savings Calculator')}
               </h3>
               <p className="text-[11px] text-slate-500">
-                {language === 'ta' ? 'உயிர்வாயு பயன்பாட்டின் மூலம் எல்.பி.ஜி மற்றும் விறகு செலவு குறைப்பு' : 'Live amortization of cooking fuel displacement against conventional fuels'}
+                {t('energySavingsDesc', 'Live amortization of cooking fuel displacement against conventional fuels')}
               </p>
             </div>
           </div>
@@ -626,6 +881,7 @@ const HouseholdDashboardView = ({ data, onRefresh }) => {
         isOpen={showSlurryModal}
         onClose={() => setShowSlurryModal(false)}
         onSlurryRequested={() => {
+          loadFertilizerRequests();
           if (onRefresh) onRefresh();
         }}
       />

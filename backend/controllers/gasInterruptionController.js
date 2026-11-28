@@ -3,6 +3,7 @@ const BiogasPlant = require('../models/BiogasPlant');
 const Household = require('../models/Household');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
+const { getNextSequence } = require('../utils/atomicSequence');
 
 // @desc    Get gas interruption notices
 // @route   GET /api/gas-interruptions
@@ -80,8 +81,7 @@ const createInterruption = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Valid Biogas Plant is required' });
     }
 
-    const count = await GasInterruption.countDocuments();
-    const noticeNumber = `INT-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
+    const noticeNumber = await getNextSequence('INT', 4, new Date().getFullYear(), GasInterruption);
 
     // Calculate count of affected households
     const affectedHhCount = await Household.countDocuments({ village: targetPlant.village });

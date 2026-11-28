@@ -90,8 +90,43 @@ const updateVillage = async (req, res, next) => {
   }
 };
 
+// @desc    Get single village by ID
+// @route   GET /api/villages/:id
+// @access  Public (or Private)
+const getVillageById = async (req, res, next) => {
+  try {
+    const village = await Village.findById(req.params.id).populate('coordinator', 'name email phone');
+    if (!village) {
+      return res.status(404).json({
+        success: false,
+        message: 'Village not found'
+      });
+    }
+
+    const householdCount = await Household.countDocuments({ village: village._id });
+    const plantCount = await BiogasPlant.countDocuments({ village: village._id });
+    const cattleRecords = await CattleRecord.find({ village: village._id });
+    const actualCattle = cattleRecords.reduce((acc, c) => acc + c.count, 0);
+    const dailyDung = cattleRecords.reduce((acc, c) => acc + c.dailyDungTotalKg, 0);
+
+    res.json({
+      success: true,
+      data: {
+        ...village.toObject(),
+        householdCount,
+        plantCount,
+        actualCattle,
+        dailyDungKg: Math.round(dailyDung)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getVillages,
+  getVillageById,
   createVillage,
   updateVillage
 };

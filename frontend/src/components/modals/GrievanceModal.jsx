@@ -62,11 +62,11 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col items-center justify-center animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6 flex flex-col"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[min(90vh,620px)] overflow-hidden my-auto animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[min(88vh,580px)] overflow-hidden m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -77,10 +77,10 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
             </div>
             <div>
               <h3 className="text-sm font-bold tracking-wide">
-                {language === 'ta' ? 'குறைதீர்ப்பு மற்றும் கருத்துப் பதிவு' : 'Lodge Grievance & Community Suggestion'}
+                {t('grievanceTitle', 'Lodge Grievance & Community Suggestion')}
               </h3>
               <p className="text-[11px] text-sky-100">
-                {language === 'ta' ? 'சேவை பிரச்சனைகள் அல்லது பரிந்துரைகளை தெரிவிக்கவும்' : 'Direct village coordinator and administrative escalation'}
+                {t('grievanceDesc', 'Direct village coordinator and administrative escalation')}
               </p>
             </div>
           </div>
@@ -98,12 +98,10 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-slate-900">
-              {language === 'ta' ? 'குறை வெற்றிகரமாக பதிவு செய்யப்பட்டது!' : 'Grievance Ticket Registered!'}
+              {t('ticketRegistered', 'Grievance Ticket Registered!')}
             </h4>
             <p className="text-xs text-slate-500">
-              {language === 'ta'
-                ? 'உங்கள் புகார் கிராம நிர்வாக குழுவிற்கு அனுப்பப்பட்டுள்ளது.'
-                : 'Your ticket has been logged and assigned for coordinator review.'}
+              {t('ticketRegisteredDesc', 'Your ticket has been logged and assigned for coordinator review.')}
             </p>
           </div>
         ) : (
@@ -117,30 +115,30 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'புகார் வகை' : 'Grievance Category'}
+                {t('grievanceCategory', 'Grievance Category')}
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 font-medium"
               >
-                <option value="Gas Supply & Distribution">Gas Supply & Distribution (எரிவாயு விநியோகம்)</option>
-                <option value="Waste Collection Service">Waste Collection Service (கழிவு சேகரிப்பு சேவை)</option>
-                <option value="Fertilizer & Slurry Allocation">Fertilizer & Slurry Allocation (இயற்கை உரம் ஒதுக்கீடு)</option>
-                <option value="Billing & Financial Records">Billing & Financial Records (நிதி பதிவுகள்)</option>
-                <option value="Coordinator / Worker Conduct">Coordinator / Worker Conduct (பணியாளர் நடத்தை)</option>
-                <option value="Subsidy & Scheme Application">Subsidy & Scheme Application (மானியம் விண்ணப்பம்)</option>
-                <option value="General Suggestion / Feedback">General Suggestion / Feedback (பொதுவான கருத்து)</option>
+                <option value="Gas Supply & Distribution">Gas Supply & Distribution</option>
+                <option value="Waste Collection Service">Waste Collection Service</option>
+                <option value="Fertilizer & Slurry Allocation">Fertilizer & Slurry Allocation</option>
+                <option value="Billing & Financial Records">Billing & Financial Records</option>
+                <option value="Coordinator / Worker Conduct">Coordinator / Worker Conduct</option>
+                <option value="Subsidy & Scheme Application">Subsidy & Scheme Application</option>
+                <option value="General Suggestion / Feedback">General Suggestion / Feedback</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'தலைப்பு' : 'Subject Summary'}
+                {t('subjectSummary', 'Subject Summary')}
               </label>
               <input
                 type="text"
-                placeholder={language === 'ta' ? 'எ.கா. கழிவு சேகரிக்க வரவில்லை' : 'e.g. Irregular waste pickup timing on street 3'}
+                placeholder={t('subjectPlaceholder', 'e.g. Irregular waste pickup timing on street 3')}
                 value={formData.subject}
                 onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 font-medium"
@@ -150,11 +148,11 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {language === 'ta' ? 'முழு விபரம்' : 'Detailed Explanation'}
+                {t('detailedExplanation', 'Detailed Explanation')}
               </label>
               <textarea
                 rows={3}
-                placeholder={language === 'ta' ? 'உங்கள் பிரச்சனையை விரிவாக எழுதவும்...' : 'Provide complete details to help the village coordinator resolve this promptly.'}
+                placeholder={t('explanationPlaceholder', 'Provide complete details to help the village coordinator resolve this promptly.')}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 font-medium"
@@ -168,7 +166,7 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
-                Cancel
+                {t('cancel', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -176,7 +174,7 @@ const GrievanceModal = ({ isOpen, onClose, onGrievanceSubmitted }) => {
                 className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md shadow-sky-600/30 flex items-center gap-2"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>{submitting ? 'Submitting...' : language === 'ta' ? 'புகாரை அனுப்பு' : 'Submit Grievance'}</span>
+                <span>{submitting ? 'Submitting...' : t('submitGrievance', 'Submit Grievance')}</span>
               </button>
             </div>
           </form>

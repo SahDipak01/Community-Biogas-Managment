@@ -32,6 +32,16 @@ const digestateBatchSchema = new mongoose.Schema(
       required: true,
       min: 0
     },
+    reservedVolumeLiters: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    fulfilledVolumeLiters: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     allocatedVolumeLiters: {
       type: Number,
       default: 0

@@ -125,6 +125,46 @@ const FeedstockManagement = () => {
     }
   };
 
+  const handleVerify = async (id) => {
+    try {
+      const res = await api.put(`/feedstock/${id}/verify`, {
+        coordinatorRemarks: 'Verified by coordinator'
+      });
+      if (res.data.success) {
+        addToast(res.data.message || 'Daily waste handover verified successfully!', 'success');
+        fetchRecords();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Verification failed', 'error');
+    }
+  };
+
+  const handleReject = async (id) => {
+    const reason = window.prompt('Enter reason for rejecting this daily waste handover:');
+    if (!reason || !reason.trim()) return;
+    try {
+      const res = await api.put(`/feedstock/${id}/reject`, { rejectionReason: reason.trim() });
+      if (res.data.success) {
+        addToast(res.data.message || 'Handover rejected and household notified.', 'info');
+        fetchRecords();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Rejection failed', 'error');
+    }
+  };
+
+  const handleCollect = async (id) => {
+    try {
+      const res = await api.put(`/feedstock/${id}/collect`, {});
+      if (res.data.success) {
+        addToast(res.data.message || 'Waste physically collected and added to digester inventory!', 'success');
+        fetchRecords();
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Collection confirmation failed', 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header and Action */}
@@ -269,15 +309,15 @@ const FeedstockManagement = () => {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <th className="p-3.5 pl-6">Collection Date</th>
+                <th className="p-3.5 pl-6">Reference / Date</th>
                 <th className="p-3.5">Village / Origin</th>
                 <th className="p-3.5 text-right">Bovine Dung</th>
                 <th className="p-3.5 text-right">Agri Residue</th>
                 <th className="p-3.5 text-right">Kitchen Scrap</th>
                 <th className="p-3.5 text-right">Total Feedstock</th>
-                <th className="p-3.5">Season</th>
                 <th className="p-3.5">Status</th>
-                <th className="p-3.5 pr-6">Destination Plant</th>
+                <th className="p-3.5">Destination Plant</th>
+                <th className="p-3.5 pr-6 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -294,46 +334,84 @@ const FeedstockManagement = () => {
                   </td>
                 </tr>
               ) : (
-                records.map((r) => (
-                  <tr key={r._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="p-3.5 pl-6 font-semibold text-slate-800">
-                      {new Date(r.collectionDate).toLocaleDateString([], {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </td>
-                    <td className="p-3.5 text-slate-600">
-                      <div>{r.village ? r.village.name : 'Central Hub'}</div>
-                      {r.household && (
-                        <span className="text-[10px] text-slate-400">HH: {r.household.householdCode}</span>
-                      )}
-                    </td>
-                    <td className="p-3.5 text-right font-medium text-emerald-700">{r.dungKg} kg</td>
-                    <td className="p-3.5 text-right font-medium text-amber-700">{r.agriWasteKg} kg</td>
-                    <td className="p-3.5 text-right font-medium text-sky-700">{r.kitchenWasteKg} kg</td>
-                    <td className="p-3.5 text-right font-bold text-slate-900">{r.totalKg} kg</td>
-                    <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
-                        {r.season}
-                      </span>
-                    </td>
-                    <td className="p-3.5">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          r.status === 'Fed to Digester'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {r.status}
-                      </span>
-                    </td>
-                    <td className="p-3.5 pr-6 text-slate-600 truncate max-w-[150px]">
-                      {r.destinationPlant ? r.destinationPlant.plantName : 'Central Inflow Pit'}
-                    </td>
-                  </tr>
-                ))
+                records.map((r) => {
+                  const statusStyles = {
+                    Submitted: 'bg-blue-100 text-blue-800',
+                    'Pending Verification': 'bg-amber-100 text-amber-800',
+                    Verified: 'bg-purple-100 text-purple-800',
+                    'Collection Scheduled': 'bg-indigo-100 text-indigo-800',
+                    Collected: 'bg-emerald-100 text-emerald-800',
+                    'Fed to Digester': 'bg-emerald-100 text-emerald-800',
+                    Recorded: 'bg-emerald-100 text-emerald-800',
+                    Rejected: 'bg-red-100 text-red-800',
+                    Cancelled: 'bg-slate-100 text-slate-600'
+                  };
+                  return (
+                    <tr key={r._id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="p-3.5 pl-6 font-semibold text-slate-800">
+                        <div className="font-bold text-slate-900 text-xs">
+                          {r.referenceNumber || 'FST-' + r._id.slice(-6).toUpperCase()}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-normal">
+                          {new Date(r.reportingDate || r.collectionDate).toLocaleDateString([], {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </div>
+                      </td>
+                      <td className="p-3.5 text-slate-600">
+                        <div>{r.village ? r.village.name : 'Central Hub'}</div>
+                        {r.household && (
+                          <span className="text-[10px] text-slate-400">HH: {r.household.householdCode}</span>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-right font-medium text-emerald-700">{r.dungKg} kg</td>
+                      <td className="p-3.5 text-right font-medium text-amber-700">{r.agriWasteKg} kg</td>
+                      <td className="p-3.5 text-right font-medium text-sky-700">{r.kitchenWasteKg} kg</td>
+                      <td className="p-3.5 text-right font-bold text-slate-900">{r.totalKg} kg</td>
+                      <td className="p-3.5">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || 'bg-slate-100 text-slate-700'}`}>
+                          {r.status}
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-slate-600 truncate max-w-[150px]">
+                        {r.destinationPlant ? r.destinationPlant.plantName : 'Central Inflow Pit'}
+                      </td>
+                      <td className="p-3.5 pr-6 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {(isAdmin || isCoordinator) && (r.status === 'Submitted' || r.status === 'Pending Verification') && (
+                            <>
+                              <button
+                                onClick={() => handleVerify(r._id)}
+                                className="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 text-[10px] font-bold transition-colors"
+                              >
+                                Verify
+                              </button>
+                              <button
+                                onClick={() => handleReject(r._id)}
+                                className="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-bold transition-colors"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {(isAdmin || isCoordinator) && (r.status === 'Verified' || r.status === 'Submitted' || r.status === 'Collection Scheduled') && (
+                            <button
+                              onClick={() => handleCollect(r._id)}
+                              className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold transition-colors"
+                            >
+                              Collect
+                            </button>
+                          )}
+                          {r.status === 'Collected' && (
+                            <span className="text-[10px] font-bold text-emerald-600">Collected ✓</span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

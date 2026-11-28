@@ -13,17 +13,286 @@ const Notification = require('../models/Notification');
 const DailyContributionLog = require('../models/DailyContributionLog');
 const FarmerLand = require('../models/FarmerLand');
 const DigestateDistribution = require('../models/DigestateDistribution');
+const DigestateBatch = require('../models/DigestateBatch');
+const FinancialTransaction = require('../models/FinancialTransaction');
 const SimulationScenario = require('../models/SimulationScenario');
 const { runSimulationModel } = require('../controllers/simulatorController');
+
+async function seedFinancialTransactionsIfMissing() {
+  try {
+    const txnCount = await FinancialTransaction.countDocuments();
+    if (txnCount === 0) {
+      const rampur = (await Village.findOne({ name: /Rampur/i })) || (await Village.findOne());
+      const sundarpur = await Village.findOne({ name: /Sundarpur/i });
+      const admin = await User.findOne({ role: 'admin' });
+
+      if (rampur) {
+        const plant = (await BiogasPlant.findOne({ village: rampur._id })) || (await BiogasPlant.findOne());
+        const coordinator =
+          (await User.findOne({ role: 'coordinator', village: rampur._id })) ||
+          (await User.findOne({ role: 'coordinator' })) ||
+          admin;
+        const hh = (await Household.findOne({ village: rampur._id })) || (await Household.findOne());
+        const recId = coordinator ? coordinator._id : admin?._id;
+        const appId = admin ? admin._id : recId;
+
+        await FinancialTransaction.create([
+          {
+            transactionNumber: 'TXN-2026-00001',
+            receiptNumber: 'RCP-2026-00001',
+            village: rampur._id,
+            household: hh ? hh._id : null,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Household Contribution Credit',
+            direction: 'Credit',
+            amountInr: 250,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Monthly biomass contribution credit for 350 kg cow dung logged into digester.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00002',
+            receiptNumber: 'RCP-2026-00002',
+            village: rampur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Bio-Slurry Fertilizer Sale',
+            direction: 'Credit',
+            amountInr: 1800,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Sale of 300 Liters enriched liquid bio-slurry to farmer Rameshwar Lal Yadav.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00003',
+            receiptNumber: 'RCP-2026-00003',
+            village: rampur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Maintenance & Repair Expense',
+            direction: 'Debit',
+            amountInr: 1200,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Main slurry gate valve gasket replacement and dome anaerobic seal inspection.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00004',
+            receiptNumber: 'RCP-2026-00004',
+            village: rampur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Operational Spare Parts',
+            direction: 'Debit',
+            amountInr: 850,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'H2S scrubber iron sponge desulfurizer refill and digital manometer sensor batteries.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00005',
+            receiptNumber: 'RCP-2026-00005',
+            village: rampur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Community Pooling Fund',
+            direction: 'Credit',
+            amountInr: 3500,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Gram Panchayat biogas cooperative monthly community reserve fund contribution.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00006',
+            receiptNumber: 'RCP-2026-00006',
+            village: rampur._id,
+            household: hh ? hh._id : null,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Household Contribution Credit',
+            direction: 'Credit',
+            amountInr: 400,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Biogas household stove connection incentive credit.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00007',
+            receiptNumber: 'RCP-2026-00007',
+            village: rampur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Maintenance & Repair Expense',
+            direction: 'Debit',
+            amountInr: 600,
+            isVerified: false,
+            verificationStatus: 'Pending Approval',
+            recordedBy: recId,
+            notes: 'Local diesel fuel reimbursement for slurry transport trailer delivery.'
+          }
+        ]);
+        console.log('[Seed] Seeded realistic cooperative financial transactions for Rampur Gram Panchayat.');
+      }
+      if (sundarpur) {
+        const plant = await BiogasPlant.findOne({ village: sundarpur._id });
+        const coordinator = (await User.findOne({ role: 'coordinator', village: sundarpur._id })) || admin;
+        const recId = coordinator ? coordinator._id : admin?._id;
+        const appId = admin ? admin._id : recId;
+
+        await FinancialTransaction.create([
+          {
+            transactionNumber: 'TXN-2026-00008',
+            receiptNumber: 'RCP-2026-00008',
+            village: sundarpur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Bio-Slurry Fertilizer Sale',
+            direction: 'Credit',
+            amountInr: 2400,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Sale of 400 Liters bio-slurry to dairy cooperative members.'
+          },
+          {
+            transactionNumber: 'TXN-2026-00009',
+            receiptNumber: 'RCP-2026-00009',
+            village: sundarpur._id,
+            biogasPlant: plant ? plant._id : null,
+            transactionType: 'Maintenance & Repair Expense',
+            direction: 'Debit',
+            amountInr: 950,
+            isVerified: true,
+            verificationStatus: 'Approved',
+            recordedBy: recId,
+            approvedBy: appId,
+            notes: 'Submersible mixer motor oil change and impeller inspection.'
+          }
+        ]);
+        console.log('[Seed] Seeded cooperative financial transactions for Sundarpur Village.');
+      }
+    }
+  } catch (err) {
+    console.error('[Seed] Error seeding financial transactions:', err.message);
+  }
+}
+
+async function seedDigestateBatchesIfMissing() {
+  try {
+    const batchCount = await DigestateBatch.countDocuments();
+    if (batchCount === 0) {
+      const rampur = (await Village.findOne({ name: /Rampur/i })) || (await Village.findOne());
+      const sundarpur = await Village.findOne({ name: /Sundarpur/i });
+      if (rampur) {
+        const plant = (await BiogasPlant.findOne({ village: rampur._id })) || (await BiogasPlant.findOne());
+        if (plant) {
+          await DigestateBatch.create([
+            {
+              batchNumber: 'DGT-2026-0001',
+              biogasPlant: plant._id,
+              village: rampur._id,
+              productionDate: new Date(),
+              initialVolumeLiters: 5000,
+              availableVolumeLiters: 4800,
+              reservedVolumeLiters: 200,
+              fulfilledVolumeLiters: 0,
+              allocatedVolumeLiters: 200,
+              form: 'Liquid Bio-Slurry',
+              qualityTesting: {
+                tested: true,
+                testDate: new Date(),
+                testedByLab: 'ICAR-IARI Certified Organic Quality Laboratory',
+                phValue: 7.4,
+                nitrogenPct: 1.85,
+                phosphorusPct: 1.12,
+                potassiumPct: 0.98,
+                heavyMetalsPass: true
+              },
+              pricePerLiterInr: 0,
+              status: 'Available'
+            },
+            {
+              batchNumber: 'DGT-2026-0002',
+              biogasPlant: plant._id,
+              village: rampur._id,
+              productionDate: new Date(Date.now() - 3 * 86400000),
+              initialVolumeLiters: 3500,
+              availableVolumeLiters: 3500,
+              reservedVolumeLiters: 0,
+              fulfilledVolumeLiters: 0,
+              allocatedVolumeLiters: 0,
+              form: 'Enriched Solid Organic Cake',
+              qualityTesting: {
+                tested: true,
+                testDate: new Date(Date.now() - 2 * 86400000),
+                testedByLab: 'Varanasi District Agricultural Soil & Slurry Testing Lab',
+                phValue: 7.6,
+                nitrogenPct: 2.10,
+                phosphorusPct: 1.35,
+                potassiumPct: 1.15,
+                heavyMetalsPass: true
+              },
+              pricePerLiterInr: 0,
+              status: 'Available'
+            }
+          ]);
+          console.log('[Seed] Seeded active tested DigestateBatches for Rampur Gram Panchayat.');
+        }
+      }
+      if (sundarpur) {
+        const plant = await BiogasPlant.findOne({ village: sundarpur._id });
+        if (plant) {
+          await DigestateBatch.create({
+            batchNumber: 'DGT-2026-0003',
+            biogasPlant: plant._id,
+            village: sundarpur._id,
+            productionDate: new Date(),
+            initialVolumeLiters: 4000,
+            availableVolumeLiters: 4000,
+            reservedVolumeLiters: 0,
+            fulfilledVolumeLiters: 0,
+            allocatedVolumeLiters: 0,
+            form: 'Liquid Bio-Slurry',
+            qualityTesting: {
+              tested: true,
+              testDate: new Date(),
+              testedByLab: 'Anand Dairy Bio-Resource Center',
+              phValue: 7.5,
+              nitrogenPct: 1.95,
+              phosphorusPct: 1.18,
+              potassiumPct: 1.02,
+              heavyMetalsPass: true
+            },
+            pricePerLiterInr: 0,
+            status: 'Available'
+          });
+          console.log('[Seed] Seeded active tested DigestateBatch for Sundarpur Village.');
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[Seed] Error seeding digestate batches:', err.message);
+  }
+}
 
 async function seedDatabaseIfEmpty() {
   const userCount = await User.countDocuments();
   if (userCount > 0) {
-    console.log('[Seed] Database already populated with records. Skipping seed.');
+    console.log('[Seed] Database already populated with records. Checking digestate batches and financial ledger...');
+    await seedDigestateBatchesIfMissing();
+    await seedFinancialTransactionsIfMissing();
     return;
   }
   console.log('[Seed] Database is empty. Seeding realistic sample dataset for Rural Community Biogas System...');
   await runSeed();
+  await seedDigestateBatchesIfMissing();
+  await seedFinancialTransactionsIfMissing();
 }
 
 async function runSeed() {
@@ -910,7 +1179,13 @@ async function runSeed() {
     });
     await SimulationScenario.insertMany(scenariosToInsert);
 
-    console.log('[Seed] Database successfully seeded with all 14 collections including Optimizer, Incentives, Digestate Planner & Digital Twin scenarios.');
+    // 15. Seed Active Tested Digestate Batches
+    await seedDigestateBatchesIfMissing();
+
+    // 16. Seed Financial Cooperative Ledger Entries
+    await seedFinancialTransactionsIfMissing();
+
+    console.log('[Seed] Database successfully seeded with all 16 collections including Optimizer, Incentives, Digestate Batches, Financial Ledger, Planner & Digital Twin scenarios.');
   } catch (error) {
     console.error('[Seed] Error seeding database:', error.message);
   }
@@ -932,6 +1207,8 @@ if (require.main === module) {
       CattleRecord.deleteMany({}),
       FeedstockRecord.deleteMany({}),
       BiogasPlant.deleteMany({}),
+      DigestateBatch.deleteMany({}),
+      FinancialTransaction.deleteMany({}),
       PlantMonitoring.deleteMany({}),
       CommunityContribution.deleteMany({}),
       GovernmentScheme.deleteMany({}),

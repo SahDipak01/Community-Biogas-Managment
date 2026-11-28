@@ -37,7 +37,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
         sections: [
           {
-            title: 'GOVERNANCE & POLICY',
+            title: t('governancePolicy', 'GOVERNANCE & POLICY'),
             items: [
               { to: '/', label: t('overview', 'Overview Command Center'), icon: LayoutDashboard, tag: 'HQ' },
               { to: '/villages', label: 'Villages Registry', icon: Building2, tag: 'Admin' },
@@ -48,7 +48,7 @@ const Sidebar = ({ isOpen, onClose }) => {
             ]
           },
           {
-            title: 'ADVANCED MODELING & AI TWIN',
+            title: t('advancedModeling', 'ADVANCED MODELING & AI TWIN'),
             items: [
               { to: '/simulator', label: 'Digital Twin Simulator', icon: Cpu, tag: 'AI Twin' },
               { to: '/optimizer', label: 'Supply Route Optimizer', icon: Route },
@@ -70,7 +70,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
         sections: [
           {
-            title: 'VILLAGE FIELD OPERATIONS',
+            title: t('villageOperations', 'VILLAGE FIELD OPERATIONS'),
             items: [
               { to: '/', label: t('overview', 'Operations Command Center'), icon: LayoutDashboard, tag: 'Field' },
               { to: '/households', label: 'Household Compliance Roster', icon: Home, tag: 'Registry' },
@@ -81,7 +81,7 @@ const Sidebar = ({ isOpen, onClose }) => {
             ]
           },
           {
-            title: 'FARMER EXTENSION & REWARDS',
+            title: t('farmerExtension', 'FARMER EXTENSION & REWARDS'),
             items: [
               { to: '/calculator', label: t('feasibilityCalc', 'Household Biogas Advisor'), icon: Calculator, tag: 'Advisor' },
               { to: '/incentives', label: 'Green Reward Points', icon: Award },
@@ -102,7 +102,7 @@ const Sidebar = ({ isOpen, onClose }) => {
       badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
       sections: [
         {
-          title: 'MY FAMILY & LIVESTOCK',
+          title: t('myFamilyLivestock', 'MY FAMILY & LIVESTOCK'),
           items: [
             { to: '/', label: t('familyBioenergyHub', 'Family Bioenergy Hub'), icon: LayoutDashboard, tag: 'Home' },
             { to: '/my-household', label: t('myHousehold', 'My Household Profile'), icon: Home, tag: 'Profile' },
@@ -111,9 +111,9 @@ const Sidebar = ({ isOpen, onClose }) => {
           ]
         },
         {
-          title: 'BENEFITS & COMMUNITY SHARING',
+          title: t('benefitsCommunity', 'BENEFITS & COMMUNITY SHARING'),
           items: [
-            { to: '/community', label: t('communitySharing', 'Village Sharing Network'), icon: Users2 },
+            { to: '/', label: t('communitySharing', 'Village Sharing Network'), icon: Users2 },
             { to: '/digestate', label: t('fertilizerMarket', 'Bio-Slurry Entitlement'), icon: Sprout, tag: 'Fertilizer' },
             { to: '/incentives', label: 'Green Points & Rewards', icon: Award, tag: 'Points' },
             { to: '/schemes', label: t('subsidies', 'Available Subsidies'), icon: Landmark },
